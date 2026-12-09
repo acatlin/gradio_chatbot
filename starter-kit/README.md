@@ -52,10 +52,10 @@ it with traces in Arize Phoenix.
 ## Costs, and what is free
 
 The tests and the checks never call the API, so they cost nothing. Running the app, the smoke
-script and the golden run do. At the prices on 9 December 2026, and at roughly four characters to
-a token, a turn with the whole help centre in the prompt costs about a twentieth of a cent with
-Claude Haiku 5.5, and a full golden run, with three articles a question, less than a cent. These are
-estimates: the golden runner prints its own from the real token counts. Check the
+script and the golden run do. At the prices on 9 December 2026, a turn with the whole help centre
+in the prompt (about 7,000 input tokens) cost less than a tenth of a cent with Claude Haiku 5.5,
+and a full golden run, with three articles a question, about half a cent. Those figures come from
+one run; the golden runner prints its own from the real token counts. Check the
 [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) and your Console's usage
 page rather than trusting them.
 
