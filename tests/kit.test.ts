@@ -15,7 +15,9 @@ const GENERATED = /(^|\/)(out|runs|__pycache__|\.venv|\.pytest_cache|\.gradio)\/
 const kitFiles = walk(STARTER_KIT_DIR)
   .map((file) => ({ file, name: posixRelative(STARTER_KIT_DIR, file) }))
   .filter(({ name }) => !GENERATED.test(name));
-const text = (name: string): string => readFileSync(join(STARTER_KIT_DIR, name), "utf8");
+// Git for Windows checks text out with CRLF by default; these tests are about content, not line endings.
+const lf = (body: string): string => body.replace(/\r\n/gu, "\n");
+const text = (name: string): string => lf(readFileSync(join(STARTER_KIT_DIR, name), "utf8"));
 
 const FOLDERS = ["a1-get-it-talking", "a2-seams-and-records", "a3-agent-built-golden-run"] as const;
 
@@ -82,7 +84,7 @@ describe("the student kit", () => {
     assert.match(text(".gitignore"), /^\.env$/mu);
   });
 
-  it("stops Claude Code from reading .env, and asks before anything that costs money", () => {
+  it("keeps .env from Claude Code's file tools, and asks before anything that costs money", () => {
     const settings = JSON.parse(text(".claude/settings.json")) as { permissions: Record<string, string[]> };
     assert.ok(settings.permissions["deny"]?.includes("Read(./.env)"));
     const ask = settings.permissions["ask"] ?? [];
@@ -128,7 +130,7 @@ describe("the invented help centre", () => {
   it("has fifteen articles whose front matter names the right id", () => {
     assert.equal(articles.length, 15);
     for (const { file, name } of articles) {
-      const body = readFileSync(file, "utf8");
+      const body = lf(readFileSync(file, "utf8"));
       const id = /HC-\d{3}/u.exec(name)?.[0];
       assert.match(body, new RegExp(`^---\\nid: ${id}\\ntitle: .+\\nmodels: .+\\nupdated: \\d{4}-\\d{2}-\\d{2}\\n---\\n`, "u"), name);
     }

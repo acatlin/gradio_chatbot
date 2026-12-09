@@ -127,7 +127,7 @@ def guards(root: Path, report: Report) -> None:
     except (OSError, ValueError):
         deny = []
     if "Read(./.env)" in deny:
-        report.add(PASS, ".claude/settings.json stops Claude Code from reading .env")
+        report.add(PASS, ".claude/settings.json keeps .env from Claude Code's file tools and commands such as cat")
     else:
         report.add(FAIL, ".claude/settings.json must deny Read(./.env): put the deny rule back")
 
