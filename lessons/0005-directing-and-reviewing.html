@@ -113,7 +113,7 @@
     <p class="reveal-hint">The button unlocks once you have written your findings.</p>
     <button type="button" class="button" data-reveal hidden>Compare with a worked answer</button>
     <div class="reveal-answer">
-      <p><strong>1.</strong> <code>temperature=0.3</code>: SDK 2 raises a <code>TypeError</code>, so the code cannot have run. <q>All tests pass</q> is therefore doubtful; run them. <strong>2.</strong> The span is current across the <code>yield</code>: under Gradio, later spans get the wrong parent. Ask for an explicit span, current only before the first <code>yield</code>, ended in <code>finally</code>. <strong>3.</strong> The test makes a real client: it needs a key, the network and money, and it checks only that something came back. Ask for the fake client and assertions on the spans, with an in-memory exporter. <strong>4.</strong> Nothing shows the result: ask for a screenshot of one trace.</p>
+      <p><strong>1.</strong> <code>temperature=0.3</code>: SDK 2 raises a <code>TypeError</code>, so the code cannot have run. <q>All tests pass</q> is therefore doubtful; run them. <strong>2.</strong> The span is current across the <code>yield</code>: under Gradio, later spans get the wrong parent. Ask for an explicit span, current only around work that does not <code>yield</code>, ended in <code>finally</code>. <strong>3.</strong> The test makes a real client: it needs a key, the network and money, and it checks only that something came back. Ask for the fake client and assertions on the spans, with an in-memory exporter. <strong>4.</strong> Nothing shows the result: ask for a screenshot of one trace.</p>
       <p>Check yours: did you question the claim in the description, not just the code?</p>
     </div>
   </div>
