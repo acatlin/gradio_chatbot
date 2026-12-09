@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4: Seams for what comes next · A Claude chatbot in Gradio</title>
+<meta name="description" content="Split a chatbot into a thin Gradio interface and a core with its client passed in, with three seams: retrieval for RAG and GraphRAG, a record of every turn for evaluation, and traces for Arize Phoenix.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons" aria-current="true">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <ol class="lesson-steps" aria-hidden="true">
+    <li></li><li></li><li></li><li aria-current="step"></li><li></li>
+  </ol>
+  <p class="eyebrow">Lesson 4 of 5 · about 14 minutes</p>
+  <h1>Seams for what comes next</h1>
+  <p class="lede">A chatbot in one file works, and it cannot be tested without a key, measured without a browser, or extended without surgery. Three seams fix that, and they are exactly where the next modules plug in retrieval, GraphRAG and evaluation.</p>
+
+  <div class="callout win">
+    <p class="callout-title">By the end you can</p>
+    <p>Split a chat app into a thin interface and a <a href="../reference/glossary.html#core">core</a> with its client passed in; say what each of three <a href="../reference/glossary.html#seam">seams</a> carries now and later; and test every path of the core with no network.</p>
+  </div>
+
+  <h2 id="one-file">Why one file stops working</h2>
+  <p>After assignment 1 the Saltmere bot (invented, like the ferries) is one function that builds the prompt, calls the API, handles errors and streams to Gradio. To test it you need a key, a network and a browser. To evaluate it, a script would have to drive the web page. Ask an agent to <q>add retrieval</q> and it will put it wherever it fits, which in one file is everywhere.</p>
+  <p>Michael Feathers named the way out: <q><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">A seam is a place where you can alter behavior in your program without editing in that place.</a></q> You create seams on purpose, at the points where you expect change.</p>
+
+  <figure>
+    <svg class="diagram" viewBox="0 0 620 250" role="img" aria-label="On the left, the Gradio interface in app.py passes message, history and session id to the core, SupportBot, in the middle. The core receives a client from outside: the real Anthropic client or a fake one in tests. Three seams leave the core: retrieve, now a keyword search and later RAG or GraphRAG; record, now JSON lines and later an evaluation dataset; trace, spans sent to Arize Phoenix.">
+      <defs>
+        <marker id="l4-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="arrowhead" d="M0 0L10 5L0 10z"/>
+        </marker>
+      </defs>
+      <rect class="box" x="1" y="102" width="120" height="70" rx="6"/>
+      <text class="t-strong" x="61" y="132" text-anchor="middle">Gradio UI</text>
+      <text class="t-small" x="61" y="152" text-anchor="middle">app.py, thin</text>
+      <path class="line" d="M123 137H197" marker-end="url(#l4-arrow)"/>
+      <text class="t-small" x="160" y="127" text-anchor="middle">message,</text>
+      <text class="t-small" x="160" y="156" text-anchor="middle">history, id</text>
+      <rect class="box" x="200" y="2" width="140" height="44" rx="6"/>
+      <text class="t-small" x="270" y="21" text-anchor="middle">client, passed in:</text>
+      <text class="t-small" x="270" y="37" text-anchor="middle">real, or a fake in tests</text>
+      <path class="line" d="M270 48V59" marker-end="url(#l4-arrow)"/>
+      <rect class="box-accent" x="200" y="62" width="140" height="150" rx="6"/>
+      <text class="t-strong" x="270" y="122" text-anchor="middle">Core</text>
+      <text class="t-small" x="270" y="142" text-anchor="middle">SupportBot</text>
+      <text class="t-small" x="270" y="160" text-anchor="middle">no Gradio inside</text>
+      <path class="line" d="M342 88H388" marker-end="url(#l4-arrow)"/>
+      <path class="line" d="M342 138H388" marker-end="url(#l4-arrow)"/>
+      <path class="line" d="M342 188H388" marker-end="url(#l4-arrow)"/>
+      <rect class="box" x="391" y="66" width="228" height="44" rx="6"/>
+      <text class="t-strong" x="402" y="84">retrieve</text>
+      <text class="t-small" x="402" y="101">keyword now; RAG, GraphRAG later</text>
+      <rect class="box" x="391" y="116" width="228" height="44" rx="6"/>
+      <text class="t-strong" x="402" y="134">record</text>
+      <text class="t-small" x="402" y="151">JSON lines now; eval datasets later</text>
+      <rect class="box" x="391" y="166" width="228" height="44" rx="6"/>
+      <text class="t-strong" x="402" y="184">trace</text>
+      <text class="t-small" x="402" y="201">spans to Arize Phoenix</text>
+      <text class="t-small" x="310" y="240" text-anchor="middle">Change what is behind a seam; the core and the interface stay as they are.</text>
+    </svg>
+    <figcaption>The shape assignment 2 builds. The drawing is ours.</figcaption>
+  </figure>
+
+  <h2 id="core">A core that knows nothing of Gradio</h2>
+  <p>The core is a class, <code>SupportBot</code>, with one method that matters: <code>reply_stream(message, history, conversation_id)</code>, which yields the reply as it grows. It imports no Gradio. <code>app.py</code> shrinks to building the interface and passing in Gradio's <code>session_hash</code> as the conversation id.</p>
+  <p>The core does not make its own Anthropic client; it is handed one. That one decision buys the whole test suite. A <a href="../reference/glossary.html#fake-client">fake client</a> of thirty lines streams canned pieces, reports a chosen stop reason, or raises a rate-limit error on demand, so tests reach every path a customer can hit: a normal reply, a reply cut short, a refusal, an API failure, a press of Stop. They run in seconds, with no key and no network, which is what lets a coding agent run them after every change.</p>
+
+  <h2 id="retrieve">Seam 1: retrieval</h2>
+  <p>One function: <code>retrieve(question)</code> returns a list of <code>Passage</code> objects, each with an id, a title, the text and a score. The core builds the system prompt from those passages instead of from the whole help centre, and asks the model to cite their ids, like <code>[HC-301]</code>.</p>
+  <p>In assignment 2 the retriever is a keyword search you write by hand in an hour. In the next module it becomes <a href="../reference/glossary.html#rag">retrieval-augmented generation</a>: in the words of the paper that named it, a model's <q><a href="https://arxiv.org/abs/2005.11401">parametric memory</a></q> joined to a <q>non-parametric memory</q>, an index searched at question time. After that, <a href="../reference/glossary.html#graphrag">GraphRAG</a> builds the index differently: <q><a href="https://arxiv.org/abs/2404.16130">first, to derive an entity knowledge graph from the source documents, then to pregenerate community summaries</a></q>. Three retrievers, one seam: the core never changes.</p>
+
+  <h2 id="record">Seam 2: a record of every turn</h2>
+  <p>After each turn the core hands a <a href="../reference/glossary.html#turn-record">turn record</a> to a recorder: conversation id, turn number, model, the customer's message, the reply, the ids retrieved, the stop reason, input and output tokens, latency, request id, and any error. One JSON line per turn, failed and stopped turns included, because the turns that went wrong are the ones you will want to read.</p>
+  <p>Records answer questions a demo cannot. Did retrieval cut input tokens, and by how much? Which questions retrieve nothing? How often does a reply hit <code>max_tokens</code>? They are also the first rows of an evaluation dataset.</p>
+
+  <h2 id="trace">Seam 3: traces</h2>
+  <p>A <a href="../reference/glossary.html#trace">trace</a> is a tree of timed steps, called spans, for one turn. <a href="https://opentelemetry.io/docs/languages/python/instrumentation/">OpenTelemetry</a> supplies the machinery; <a href="https://github.com/Arize-ai/openinference/blob/main/spec/attributes/semantic-conventions.md">OpenInference</a> adds conventions for AI work, such as span kinds (<code>CHAIN</code>, <code>RETRIEVER</code>, <code>LLM</code>) and attributes (<code>input.value</code>, <code>output.value</code>, <code>session.id</code>). Arize Phoenix reads those and draws each turn as a tree: the turn, the retrieval with its documents and scores, and the model call with its prompt, reply and tokens. Give every turn of a visit the same <code>session.id</code> and Phoenix groups them as one <a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/setup-tracing/setup-sessions">session</a>.</p>
+  <p>Two traps catch nearly everyone, agents included. We hit both while building this module.</p>
+  <ul>
+    <li><strong>A span kept current across a <code>yield</code>.</strong> The usual pattern is <code>with tracer.start_as_current_span("turn"):</code> wrapped around the work. In a streaming Gradio function that block spans the <code>yield</code>s, and Gradio runs each step of the generator in a worker thread with a fresh copy of the context. The log says <code>Failed to detach context</code>, and spans after the first <code>yield</code> hang off the wrong parent. The fix: start the turn span yourself, make it current only around the work before the first <code>yield</code>, end it in a <code>finally</code>, and start it from an empty context so each turn is its own trace.</li>
+    <li><strong>A tracer provider made global.</strong> FastAPI, which runs under Gradio, now traces its own requests through whatever provider is global. Let Phoenix's <code>register()</code> make its provider global and every page load, heartbeat and queue call lands in Phoenix beside your turns. Pass <code>set_global_tracer_provider=False</code> and hand the tracer to the core.</li>
+  </ul>
+  <p>Both are acceptance criteria in assignment 3, and the kit's checker fails code that has either.</p>
+
+  <div class="callout ds">
+    <p class="callout-title">In your language</p>
+    <p>Passing the client in is dependency injection, the same move that makes a pipeline testable when you pass the data source in. The fake client is a fixture. The records are the table you will evaluate on; the traces are lineage, the step-by-step provenance of each row. The analogy breaks at the model: the same input can give a different output, so a test pins the plumbing, and only an evaluation over many questions judges the answers.</p>
+  </div>
+
+  <div class="reveal" id="l4-where" data-min-chars="80">
+    <p class="reveal-title">Your turn: where does it go?</p>
+    <p>Before you read on, place each change in the interface, the core, or one of the three seams: (1) show a note when a reply is cut short; (2) search with embeddings instead of keywords; (3) keep the request id of every turn; (4) group one visit's turns in Phoenix; (5) add example questions under the chat box.</p>
+    <label for="l4-answer">Your placements</label>
+    <textarea id="l4-answer" rows="5"></textarea>
+    <p class="reveal-hint">The button unlocks once you have written your answer.</p>
+    <button type="button" class="button" data-reveal hidden>Compare with a worked answer</button>
+    <div class="reveal-answer">
+      <p>(1) The core: it reads the stop reason, and the note is part of the reply any interface shows. (2) Behind the retrieval seam; nothing else changes. (3) The record, and the trace too. (4) The trace: the same <code>session.id</code> on each turn's span, from the id the interface passes in. (5) The interface only.</p>
+      <p>Check yours: if anything other than (5) landed in <code>app.py</code>, an evaluation that calls the core directly would miss it.</p>
+    </div>
+  </div>
+
+  <div class="callout source">
+    <p class="callout-title">Read this next · 10 minutes</p>
+    <p>Phoenix's page on <a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/setup-tracing/setup-sessions">sessions</a>, then skim the <a href="https://github.com/Arize-ai/openinference/blob/main/spec/attributes/semantic-conventions.md">OpenInference conventions</a> for the span kinds. The <a href="../reference/looking-ahead.html">Looking ahead</a> page maps each seam to the modules that follow.</p>
+  </div>
+
+  <div class="callout ask">
+    <p class="callout-title">Ask the tutor</p>
+    <p>Not sure where something belongs, or why a span cannot cross a <code>yield</code>? Ask the <a href="../tutor.html">AI tutor</a>, or type <code>/tutor seams</code> or <code>/tutor records-and-traces</code> in Claude Code inside the kit. The terms are in the <a href="../reference/glossary.html">glossary</a>.</p>
+  </div>
+
+  <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+    <h2 class="quiz-title" id="quiz-title">Check yourself</h2>
+    <p class="quiz-intro">Six questions; the last two come back from earlier lessons.</p>
+    <script type="application/json">
+{
+  "id": "lesson-4",
+  "questions": [
+    {
+      "id": "l4-q1",
+      "prompt": "Why does the core take its Anthropic client as an argument instead of making one?",
+      "options": ["So tests can pass a fake", "So Gradio can share the key", "So replies can stream more quickly", "So the model can be changed"],
+      "answer": 0,
+      "why": "A fake client lets tests reach every path, including errors and refusals, with no key, no network and no cost."
+    },
+    {
+      "id": "l4-q2",
+      "prompt": "Next module, keyword search becomes retrieval with embeddings. What has to change?",
+      "options": ["The core and the interface", "Only what is behind retrieve", "The records and the traces", "The rules in the prompt"],
+      "answer": 1,
+      "why": "That is what a seam is for: change what is behind retrieve(), and the core, the interface and the records stay as they are."
+    },
+    {
+      "id": "l4-q3",
+      "prompt": "A streaming Gradio function wraps its work in with tracer.start_as_current_span(\"turn\"). What goes wrong?",
+      "options": ["Gradio refuses to stream it", "Later spans get wrong parents", "Phoenix drops the whole trace", "The API is called twice"],
+      "answer": 1,
+      "why": "Gradio runs each step of the generator in another thread with a fresh context, so the span cannot stay current across a yield. Later spans get the wrong parent."
+    },
+    {
+      "id": "l4-q4",
+      "prompt": "Phoenix fills up with spans for page loads, heartbeats and queue calls. What is the likely cause?",
+      "options": ["The core traces every request", "The provider was made global", "The session id was missing", "Retrieval returned too many passages"],
+      "answer": 1,
+      "why": "FastAPI, under Gradio, traces its requests through the global provider. Pass set_global_tracer_provider=False to register() and hand the tracer to the core."
+    },
+    {
+      "id": "l4-q5",
+      "prompt": "From lesson 3. What should a streaming chat function yield?",
+      "options": ["Only the newest text piece", "The whole reply so far", "The final message object only", "The raw server-sent stream events"],
+      "answer": 1,
+      "why": "Each yielded value replaces the previous one in the chat, so yield the accumulated reply."
+    },
+    {
+      "id": "l4-q6",
+      "prompt": "From lesson 2. Why does a big system prompt cost so much over a conversation?",
+      "options": ["It is charged every turn", "It is billed as output", "It turns off prompt caching", "It needs a larger model"],
+      "answer": 0,
+      "why": "The API is stateless, so every request resends the system prompt, and every request is billed for it."
+    }
+  ]
+}
+    </script>
+    <p class="quiz-fallback">The quiz needs JavaScript. Without it, cover the page and answer from memory: what are the three seams, why is the client passed in, and what are the two tracing traps?</p>
+  </section>
+
+  <p class="meta">Sources were read on 9 December 2026. The two tracing traps were reproduced with Gradio 6.33, FastAPI 0.166 and arize-phoenix-otel 0.17.3. Quotations keep the spelling of the originals. Saltmere Ferries is invented.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="0003-gradio-chatinterface.html"><span>Lesson 3</span>Gradio's ChatInterface</a>
+    <a class="next" href="0005-directing-and-reviewing.html"><span>Lesson 5</span>Directing the agent, reviewing its PR</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

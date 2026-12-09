@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5: Directing the agent, reviewing its PR · A Claude chatbot in Gradio</title>
+<meta name="description" content="Direct Claude Code through a plan, a spec, tickets and test-first work with Matt Pocock's skills, write acceptance criteria an agent cannot fudge, and review its pull request with tests, a trace and a golden run.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons" aria-current="true">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <ol class="lesson-steps" aria-hidden="true">
+    <li></li><li></li><li></li><li></li><li aria-current="step"></li>
+  </ol>
+  <p class="eyebrow">Lesson 5 of 5 · about 14 minutes</p>
+  <h1>Directing the agent, reviewing its PR</h1>
+  <p class="lede">In assignment 3 a coding agent writes most of the code and opens the pull request. Your work moves from typing to deciding what done means and checking that it is, with evidence you can point to.</p>
+
+  <div class="callout win">
+    <p class="callout-title">By the end you can</p>
+    <p>Take Claude Code from a plan to a pull request with Matt Pocock's skills, write <a href="../reference/glossary.html#acceptance-criterion">acceptance criteria</a> that a reviewer can check, and review the agent's pull request with tests, a trace and a <a href="../reference/glossary.html#golden-question">golden run</a>.</p>
+  </div>
+
+  <h2 id="memory">Agents write from memory</h2>
+  <p>A coding agent is fluent, fast and sure of itself, and much of what it knows about libraries is from older code. Lessons 1 to 4 met the results: <code>temperature</code> that SDK 2 removed, <code>type="messages"</code> that Gradio 6 removed, <code>content[0].text</code>, a span held across a <code>yield</code>, a tracer provider made global. Each of these looks right, and the first four even look tidy. None is caught by reading the code with a vague sense that it seems fine.</p>
+  <p>The agent also cannot know what only you know: the rules your customer's business keeps, what a support answer may promise, and what a run may cost. So you direct it with a plan it can check against, and you review its work against that plan.</p>
+
+  <h2 id="loop">The loop</h2>
+  <p><a href="https://github.com/mattpocock/skills">Matt Pocock's skills</a> (<q>Skills for Real Engineers</q>) give Claude Code a loop for this. Install them once with <code>claude plugin install mattpocock-skills@claude-plugins-official</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <caption>From plan to pull request</caption>
+      <thead><tr><th scope="col">Step</th><th scope="col">Type in Claude Code</th><th scope="col">What you get</th></tr></thead>
+      <tbody>
+        <tr><td>Once per repository</td><td><code>/mattpocock-skills:setup-matt-pocock-skills</code></td><td>The issue tracker, labels and domain docs the other skills use</td></tr>
+        <tr><td>Be questioned</td><td><code>/mattpocock-skills:grill-with-docs</code></td><td>One question at a time about your plan; terms go into a glossary, decisions into short records</td></tr>
+        <tr><td>Write it down</td><td><code>/mattpocock-skills:to-spec</code></td><td>A specification on the tracker, with acceptance criteria</td></tr>
+        <tr><td>Slice it</td><td><code>/mattpocock-skills:to-tickets</code></td><td>Thin slices that each work end to end and can be tested</td></tr>
+        <tr><td>Build</td><td><code>/mattpocock-skills:implement</code></td><td>Test first at the seams, then a review of the change</td></tr>
+        <tr><td>Describe</td><td><code>/mattpocock-skills:pr</code></td><td>A pull request body a reviewer can use</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Type the prefix. Plugin skills are <q><a href="https://code.claude.com/docs/en/skills">namespaced as <code>/plugin-name:skill-name</code></a></q>, and a bare name works only <q>unless another command already uses that name</q>. Claude Code has its own <code>/code-review</code>, so the plugin's is <code>/mattpocock-skills:code-review</code>.</p>
+  <p>The grilling is the step people skip, and it is the one that matters most here. Answer its questions with the facts in this module: no sampling parameters, both history shapes, spans never across a <code>yield</code>, the help centre as the only source of facts. Each answer becomes a line in the specification that the agent's tests must meet.</p>
+
+  <h2 id="criteria">Acceptance criteria an agent cannot fudge</h2>
+  <p><q>Add tracing</q> lets the agent decide what done means. Write the check instead, in words a reviewer can run:</p>
+  <ul>
+    <li><strong>Tracing.</strong> Run the app with <code>--trace</code> and ask two questions in one browser tab. Phoenix shows two traces. Each has a <code>CHAIN</code> turn span with a <code>RETRIEVER</code> span and an <code>LLM</code> span inside it, both turns carry the same <code>session.id</code>, and no span is an HTTP request.</li>
+    <li><strong>Golden run.</strong> <code>python -m evals.run_golden</code> sends all seventeen questions through the core, not the web page; writes results and a summary under <code>runs/</code>; reports passes, retrieval hits and estimated cost; and has tests that use the fake client.</li>
+    <li><strong>Hygiene.</strong> <code>scripts/check.py a3</code> reports no failure, and the tests pass with the network off.</li>
+  </ul>
+  <p>Each criterion names something you will look at. That is also what makes it usable by the agent: it can run the same checks before it tells you it has finished.</p>
+
+  <h2 id="review">Reviewing the pull request</h2>
+  <ol>
+    <li><strong>Read the claim.</strong> Does the body say what the specification asked, and what was not done?</li>
+    <li><strong>Read the tests before the code.</strong> Does each one check behaviour a customer would notice, or restate how the code is written? Is there one for the refusal, the cut-short reply, the API error and Stop?</li>
+    <li><strong>Run them yourself.</strong> <code>uv run pytest</code> and <code>uv run python scripts/check.py a3</code>. A green tick on GitHub tells you the tests passed, not that they test anything.</li>
+    <li><strong>Hunt for drift.</strong> The kit's <code>/drift-check main</code> skill compares the diff with a checklist of the mistakes above. Then look yourself.</li>
+    <li><strong>Open one trace.</strong> In <a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/setup-tracing/setup-sessions">Phoenix</a>, check the nesting, the session and the absence of HTTP spans with your own eyes.</li>
+    <li><strong>Read the golden run.</strong> The pass count, and then two failing answers in full.</li>
+    <li><strong>Write findings with file and line</strong>, ask the agent to fix them, and run everything again. Merge when the evidence says so.</li>
+  </ol>
+
+  <h2 id="golden">Golden questions, the first evaluation</h2>
+  <p>A golden set is a fixed list of questions, each with what a good answer must mention, what it must never say, and the help articles it should draw on. The kit's seventeen cover kinds of question, not just facts: ones that need a clarifying question, ones that combine two articles, a safety case, a policy case, one out of scope, and one that cannot be answered from the help centre at all. A run is a table you can compare across commits.</p>
+  <p>When a question fails, place the failure before you fix anything. Did retrieval miss the article? Did the prompt allow the answer? Did the model ignore a passage it was given? Or is the check itself too strict? The trace answers the first three. That habit, failure analysis with evidence, is what the later modules build on, where Phoenix scores answers with a second model: <q><a href="https://arize.com/docs/phoenix/evaluation/llm-evals">You can run evaluations on traces from production, on experiment results, or on any dataset.</a></q></p>
+
+  <div class="callout ds">
+    <p class="callout-title">In your language</p>
+    <p>An agent's pull request is a model's output: evaluate it like one. Its tests are unit checks; the golden run is a held-out set; a trace is a per-example explanation. Green CI is necessary and nowhere near sufficient. And as with any evaluation, decide the metric before you see the result, which is what writing acceptance criteria first does.</p>
+  </div>
+
+  <div class="reveal" id="l5-review" data-min-chars="100">
+    <p class="reveal-title">Your turn: review this change</p>
+    <p>An agent's pull request for the invented Saltmere bot says <q>Adds tracing. All tests pass.</q> Part of the diff:</p>
+<pre><code>+    with tracer.start_as_current_span("turn"):
++        with self.client.messages.stream(model=MODEL, max_tokens=1024,
++                                         temperature=0.3, system=system,
++                                         messages=messages) as stream:
++            for text in stream.text_stream:
++                reply += text
++                yield reply
+
++def test_tracing_works():
++    bot = SupportBot(anthropic.Anthropic(), Settings.from_env())
++    assert list(bot.reply_stream("Hi", []))</code></pre>
+    <p>Before you read on, write your findings: what is wrong, where, and what you would ask for.</p>
+    <label for="l5-answer">Your findings</label>
+    <textarea id="l5-answer" rows="6"></textarea>
+    <p class="reveal-hint">The button unlocks once you have written your findings.</p>
+    <button type="button" class="button" data-reveal hidden>Compare with a worked answer</button>
+    <div class="reveal-answer">
+      <p><strong>1.</strong> <code>temperature=0.3</code>: SDK 2 raises a <code>TypeError</code>, so the code cannot have run. <q>All tests pass</q> is therefore doubtful; run them. <strong>2.</strong> The span is current across the <code>yield</code>: under Gradio, later spans get the wrong parent. Ask for an explicit span, current only before the first <code>yield</code>, ended in <code>finally</code>. <strong>3.</strong> The test makes a real client: it needs a key, the network and money, and it checks only that something came back. Ask for the fake client and assertions on the spans, with an in-memory exporter. <strong>4.</strong> Nothing shows the result: ask for a screenshot of one trace.</p>
+      <p>Check yours: did you question the claim in the description, not just the code?</p>
+    </div>
+  </div>
+
+  <div class="callout source">
+    <p class="callout-title">Read this next · 10 minutes</p>
+    <p>The README of <a href="https://github.com/mattpocock/skills">Matt Pocock's skills</a>, for what each skill does and in what order, then the <a href="https://code.claude.com/docs/en/skills">Claude Code skills page</a> on how skills are named and invoked. The kit's own skills, in <code>.claude/skills/</code>, are short enough to read whole.</p>
+  </div>
+
+  <div class="callout ask">
+    <p class="callout-title">Ask the tutor</p>
+    <p>Want practice before assignment 3? Ask the <a href="../tutor.html">AI tutor</a> for a pull request to review, or type <code>/tutor reviewing-agent-prs</code> in Claude Code inside the kit. The terms are in the <a href="../reference/glossary.html">glossary</a>.</p>
+  </div>
+
+  <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+    <h2 class="quiz-title" id="quiz-title">Check yourself</h2>
+    <p class="quiz-intro">Six questions; the last two come back from earlier lessons.</p>
+    <script type="application/json">
+{
+  "id": "lesson-5",
+  "questions": [
+    {
+      "id": "l5-q1",
+      "prompt": "You type /code-review in Claude Code with Matt Pocock's skills installed. Which review runs?",
+      "options": ["Matt Pocock's two-axis review", "Claude Code's own command", "Both, one after another", "Neither; the names clash"],
+      "answer": 1,
+      "why": "Plugin skills are namespaced; a bare name works only if no other command uses it. Type /mattpocock-skills:code-review for the plugin's review."
+    },
+    {
+      "id": "l5-q2",
+      "prompt": "Which acceptance criterion can a reviewer check without asking the agent?",
+      "options": ["Tracing is added and works well", "Two questions give two nested traces", "The code follows best practice everywhere", "The golden run looks quite reasonable"],
+      "answer": 1,
+      "why": "It names what to do and what to see: two questions, two traces, with the spans nested. The others leave the agent to decide what done means."
+    },
+    {
+      "id": "l5-q3",
+      "prompt": "The pull request's checks are green. What does that tell you on its own?",
+      "options": ["The tests ran and passed", "The feature works for customers", "The code has no drift", "The traces are nested correctly"],
+      "answer": 0,
+      "why": "Only that the tests passed. Whether they test anything is a question for you: read them, run the checker, open a trace."
+    },
+    {
+      "id": "l5-q4",
+      "prompt": "A golden question fails. What should you do before changing the prompt?",
+      "options": ["Delete the failing question", "Find what actually failed", "Raise the max_tokens limit", "Switch to Sonnet instead"],
+      "answer": 1,
+      "why": "Decide whether retrieval, the prompt, the model or the check failed, using the trace. Then fix the part that failed."
+    },
+    {
+      "id": "l5-q5",
+      "prompt": "From lesson 4. A test needs a key and the network to run. Which seam was not used?",
+      "options": ["The client passed in", "The retrieval search function", "The JSON turn recorder", "The tracer provider setting"],
+      "answer": 0,
+      "why": "With the client passed in, tests hand the core a fake that needs no key, no network and no money."
+    },
+    {
+      "id": "l5-q6",
+      "prompt": "From lesson 3. An agent adds type=\"messages\" to gr.ChatInterface in Gradio 6. What happens?",
+      "options": ["The app cannot start", "History becomes plain strings", "Gradio ignores the argument", "Replies stop streaming entirely"],
+      "answer": 0,
+      "why": "Gradio 6 removed the argument, so the constructor raises TypeError and the app does not start."
+    }
+  ]
+}
+    </script>
+    <p class="quiz-fallback">The quiz needs JavaScript. Without it, cover the page and answer from memory: what are the steps of the loop, what makes an acceptance criterion checkable, and what does a green tick not tell you?</p>
+  </section>
+
+  <p class="meta">Sources were read on 9 December 2026. Skill names are those of Matt Pocock's skills plugin as installed that day. Saltmere Ferries is invented.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="0004-seams-for-what-comes-next.html"><span>Lesson 4</span>Seams for what comes next</a>
+    <a class="next" href="../assignments.html"><span>Then</span>The assignments</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

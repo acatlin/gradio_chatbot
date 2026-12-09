@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest *)",
+      "Bash(uv run python scripts/check.py *)",
+      "Bash(python scripts/check.py *)",
+      "Bash(uv sync *)",
+      "PowerShell(uv run pytest *)",
+      "PowerShell(uv run python scripts/check.py *)",
+      "PowerShell(python scripts/check.py *)",
+      "PowerShell(uv sync *)"
+    ],
+    "ask": [
+      "Bash(uv run python app.py *)",
+      "Bash(uv run python scripts/smoke.py *)",
+      "Bash(uv run python -m evals.run_golden *)",
+      "Bash(git push *)",
+      "PowerShell(uv run python app.py *)",
+      "PowerShell(uv run python scripts/smoke.py *)",
+      "PowerShell(uv run python -m evals.run_golden *)",
+      "PowerShell(git push *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

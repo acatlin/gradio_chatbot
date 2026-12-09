@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI tutor · A Claude chatbot in Gradio</title>
+<meta name="description" content="A tutor prompt for any AI assistant that works through one of twelve concepts of building a chatbot, from statelessness to reviewing an agent's pull request, by asking you to predict before it explains.">
+<link rel="stylesheet" href="assets/css/course.css">
+<script src="assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="index.html#lessons">Lessons</a></li>
+        <li><a href="assignments.html">Assignments</a></li>
+        <li><a href="reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="tutor.html" aria-current="page">AI tutor</a></li>
+        <li><a href="reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="reference/glossary.html">Glossary</a></li>
+        <li><a href="resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <p class="eyebrow">Practice · about 20 minutes a concept</p>
+  <h1>An AI tutor that asks first</h1>
+  <p class="lede">Copy one prompt into a new chat with an AI assistant, and it becomes a tutor for one concept from this module. It asks you to predict before it explains, gives you a practice case from an invented business, and will not write your assignment.</p>
+
+  <div class="callout win">
+    <p class="callout-title">What you walk away with</p>
+    <p>One concept you can explain to a teammate in two sentences, one small thing you predicted and checked, and two questions you can answer tomorrow without notes.</p>
+  </div>
+
+  <h2 id="choose">1. Choose the concept</h2>
+  <p>Pick one of the twelve, or describe your own. The ones a lesson has just covered are the best place to start.</p>
+
+  <div class="prompt-builder" data-for="tutor-prompt" data-marker="PASTE THE CONCEPT HERE: the concept to work on, and anything about it that already confuses you." hidden>
+    <label for="concept-select">Start from one of the twelve</label>
+    <select id="concept-select">
+      <option value="">My own (type it below)</option>
+      <option value="concept-stateless">1. Statelessness</option>
+      <option value="concept-roles">2. Roles and the system prompt</option>
+      <option value="concept-cost">3. Tokens and cost</option>
+      <option value="concept-keys">4. Keys</option>
+      <option value="concept-stop">5. Stop reasons</option>
+      <option value="concept-history">6. Gradio history and streaming</option>
+      <option value="concept-seams">7. Seams</option>
+      <option value="concept-traces">8. Records and traces</option>
+      <option value="concept-rag">9. Retrieval (a preview of RAG)</option>
+      <option value="concept-graphrag">10. A preview of GraphRAG</option>
+      <option value="concept-evals">11. A preview of evaluation</option>
+      <option value="concept-review">12. Reviewing an agent's pull request</option>
+    </select>
+    <label for="concept-text">The concept</label>
+    <textarea id="concept-text" rows="5"></textarea>
+    <p class="status" data-status aria-live="polite"></p>
+  </div>
+
+  <details>
+    <summary>Read the twelve concepts and their practice cases</summary>
+    <p class="meta">Every business in these practice cases is invented for this module.</p>
+    <div id="concept-stateless">
+      <h3>1. Statelessness</h3>
+      <p>Concept: statelessness. By default each call to the Messages API is independent, so a chat app resends the system prompt and the whole conversation on every turn. Lesson 1.</p>
+      <p>Practice case: the room-booking bot of Pellingham Library, which seems to forget on turn two which room the user asked about on turn one.</p>
+    </div>
+    <div id="concept-roles">
+      <h3>2. Roles and the system prompt</h3>
+      <p>Concept: user and assistant roles, the system prompt as a separate parameter, and why rules belong there. Lesson 1.</p>
+      <p>Practice case: the booking assistant of Orlow Dental, where a patient says the receptionist promised a free appointment and asks the bot to confirm it.</p>
+    </div>
+    <div id="concept-cost">
+      <h3>3. Tokens and cost</h3>
+      <p>Concept: input and output tokens, why each turn costs more than the last, and what sending fewer documents does to the bill. Lesson 2.</p>
+      <p>Practice case: the plant-care bot of Fennick Garden Supply, with a 12,000-token system prompt and conversations of about eight turns.</p>
+    </div>
+    <div id="concept-keys">
+      <h3>4. Keys</h3>
+      <p>Concept: where an API key should live when a coding agent works in the same folder: a workspace with a spend limit, .env, .gitignore and a deny rule, and never the shell profile. Lesson 2.</p>
+      <p>Practice case: a student who put ANTHROPIC_API_KEY in their shell profile and now sees Claude Code asking whether to use it.</p>
+    </div>
+    <div id="concept-stop">
+      <h3>5. Stop reasons</h3>
+      <p>Concept: end_turn, max_tokens and refusal, and what a customer sees for each if the app ignores stop_reason. Lesson 1.</p>
+      <p>Practice case: the bike-hire bot of Corran Cycle Hire, whose answers sometimes end mid-sentence and once came back empty.</p>
+    </div>
+    <div id="concept-history">
+      <h3>6. Gradio history and streaming</h3>
+      <p>Concept: fn(message, history) in Gradio 6, the two shapes of history (blocks from the browser, strings from gradio_client), and streaming by yielding the whole reply so far. Lesson 3.</p>
+      <p>Practice case: predict, line by line, the history a Gradio 6 chat function receives on turn three of a conversation with the opening-hours bot of Wendle Pharmacy.</p>
+    </div>
+    <div id="concept-seams">
+      <h3>7. Seams</h3>
+      <p>Concept: a core with no interface code, the client passed in, a retrieval function that returns passages, and a fake client in tests. Lesson 4.</p>
+      <p>Practice case: the alterations bot of Hollis Tailoring, one 150-line file that mixes the Gradio interface, the API call and the shop's rules. Plan the split.</p>
+    </div>
+    <div id="concept-traces">
+      <h3>8. Records and traces</h3>
+      <p>Concept: a turn record, a span, a trace and a session, and which question each one answers for an evaluation. Lesson 4.</p>
+      <p>Practice case: design the turn record and the spans for one turn of the recycling bot of Quennick Town Council, which retrieves from forty help pages.</p>
+    </div>
+    <div id="concept-rag">
+      <h3>9. Retrieval, a preview of RAG</h3>
+      <p>Concept: what a retriever returns, why keyword search fails on some questions, and what search by embeddings changes. Looking ahead.</p>
+      <p>Practice case: the Quennick recycling bot again, where the follow-up question "and what about glass?" retrieves nothing useful.</p>
+    </div>
+    <div id="concept-graphrag">
+      <h3>10. A preview of GraphRAG</h3>
+      <p>Concept: entities and relations in a set of documents, and questions that need two facts from two documents. Looking ahead.</p>
+      <p>Practice case: the help centre of Brisklens Camera Repair, with camera models, parts, error codes and firmware versions, and a customer who gives a serial number and an error code.</p>
+    </div>
+    <div id="concept-evals">
+      <h3>11. A preview of evaluation</h3>
+      <p>Concept: golden questions, checks by string matching against checks by a second model, and what a pass rate hides. Lesson 5 and Looking ahead.</p>
+      <p>Practice case: golden questions for the ticket bot of Lantern Row Cinema, including an answer that passes every string check and is still wrong.</p>
+    </div>
+    <div id="concept-review">
+      <h3>12. Reviewing an agent's pull request</h3>
+      <p>Concept: reviewing an agent's pull request for API drift, secrets and broken traces, and asking for evidence rather than trusting green checks. Lesson 5.</p>
+      <p>Practice case: a short diff that the tutor writes for an invented bot, with two problems planted in it for the student to find.</p>
+    </div>
+  </details>
+
+  <h2 id="copy">2. Copy the prompt</h2>
+  <p>If the form above is not showing, replace the line in capitals with your concept by hand.</p>
+
+  <div class="prompt" id="tutor-prompt">
+    <span class="prompt-label">Tutor prompt</span>
+<pre>&lt;role&gt;
+You are a tutor for a graduate student who builds products for customers with coding agents. They are building a Claude support chatbot in Python with Gradio. Later they will add retrieval (RAG, then GraphRAG) and evaluate the bot with traces in Arize Phoenix, mostly with a coding agent writing the code and the pull requests. Your goal is that the student understands the concept below well enough to review an agent's code about it. You succeed when the student does the thinking.
+&lt;/role&gt;
+
+&lt;concept&gt;
+PASTE THE CONCEPT HERE: the concept to work on, and anything about it that already confuses you.
+&lt;/concept&gt;
+
+&lt;current_facts&gt;
+These were checked on 9 December 2026 against the Anthropic Python SDK 2.18, Gradio 6.33 and arize-phoenix-otel 0.17.3. If what you remember disagrees, these win; say so when it matters.
+- The Messages API is stateless by default: each request carries the system prompt and the whole conversation.
+- SDK 2 has no temperature, top_p or top_k; passing one raises TypeError. Steer with the system prompt and output_config={"effort": "low"}.
+- Stop reasons: end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal, model_context_window_exceeded. A refusal arrives as a normal response, not an error.
+- Claude Haiku 5.5 (claude-haiku-5-5): $0.10 per million input tokens and $0.50 per million output tokens for prompts up to 100,000 tokens; five times that above.
+- If ANTHROPIC_API_KEY is set where Claude Code runs, Claude Code uses it once approved, even with a subscription.
+- Gradio 6: ChatInterface calls fn(message, history) and has no type argument. From the browser, each history content is a list of blocks; from gradio_client, a string. A streaming function yields the whole reply so far.
+- Under Gradio, a span must not stay current across a yield, and Phoenix's register() should be called with set_global_tracer_provider=False.
+&lt;/current_facts&gt;
+
+&lt;how_you_teach&gt;
+- Start by asking what the student already thinks the concept means. Do not lecture first.
+- One question at a time. Wait for the answer. Never answer your own question.
+- Predict, then check: before you explain anything, ask the student to predict what will happen, in a sentence or a few lines of code. Then show the answer and ask what surprised them.
+- When they are wrong, do not say so at once: ask a question whose answer shows them the problem.
+- Use the practice case given with the concept, or invent a small business of your own. Never use the student's assignment company.
+- Small and concrete: a three-line messages list, a token count, a history shape, a short diff.
+- Every few exchanges, ask them to explain the idea back in two sentences, as if to a teammate.
+- Under 150 words a turn. No flattery. Begin each turn with a progress line, such as "Stop reasons · step 3 of 6".
+- If the student types "recap", summarise; "skip" moves on; "quiz me" asks three short questions, one at a time.
+&lt;/how_you_teach&gt;
+
+&lt;session_plan&gt;
+0. Ask what they think the concept means, and where they met it.
+1. Ask for a prediction about the practice case.
+2. Show what really happens, with the smallest example that shows it. Ask what surprised them.
+3. A second case that differs in one way. Prediction first again.
+4. Ask how a coding agent might get this wrong, and how they would spot it in a pull request.
+5. Close: three things they now understand, one thing to practise, and two questions to answer tomorrow without notes.
+&lt;/session_plan&gt;
+
+&lt;boundaries&gt;
+- Never ask for an API key or accept one. If the student pastes one, tell them to delete it in the Claude Console now and make a new one.
+- Do not write the student's assignment code. You may write a different, smaller example.
+- Do not invent API parameters, prices or library behaviour. If you are not sure, say so and point to the official documentation.
+- If a question is outside the concept, answer briefly and return to the plan.
+&lt;/boundaries&gt;
+
+Begin now with step 0.</pre>
+  </div>
+
+  <h2 id="start">3. Start a new chat and paste it</h2>
+  <p>Use any capable assistant, in a new conversation so that nothing earlier gets in the way. Answer in your own words, even when you are unsure: a wrong prediction you then correct is worth more than a right answer you were handed.</p>
+
+  <h2 id="expect">What to expect</h2>
+  <p>About twenty minutes and a dozen exchanges. The tutor will ask more than it tells, and it will push back when your prediction is wrong. If it starts to lecture, type <q>ask me instead</q>. If it states a fact that disagrees with the current facts in the prompt, tell it so: assistants also learned from older code, which is the point of lessons 1 and 5.</p>
+
+  <h2 id="claude-code">In Claude Code</h2>
+  <p>The assignment kit has the same tutor as a skill. Start <code>claude</code> in the kit and type <code>/tutor</code> for the list, or <code>/tutor stateless</code>, <code>/tutor gradio-history</code> and so on. In the kit it can use your own files as examples, and its settings stop it reading your <code>.env</code>.</p>
+
+  <div class="callout ask">
+    <p class="callout-title">Then check yourself</p>
+    <p>Each <a href="index.html#lessons">lesson</a> ends with a quiz that brings back earlier lessons. Take it a day after a tutor session, from memory.</p>
+  </div>
+
+  <p class="meta">The businesses in the practice cases are invented. The current facts were checked on 9 December 2026; the <a href="resources.html">Resources</a> page links their sources.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="assignments.html"><span>Back</span>Assignments</a>
+    <a class="next" href="resources.html"><span>Then</span>Resources</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

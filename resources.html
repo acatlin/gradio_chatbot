@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resources · A Claude chatbot in Gradio</title>
+<meta name="description" content="The documentation and papers behind the module, annotated: the Claude Messages API, pricing and errors, Claude Code permissions and skills, Gradio's chat guides, OpenTelemetry, OpenInference and Arize Phoenix, and the RAG and GraphRAG papers.">
+<link rel="stylesheet" href="assets/css/course.css">
+<script src="assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="index.html#lessons">Lessons</a></li>
+        <li><a href="assignments.html">Assignments</a></li>
+        <li><a href="reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="tutor.html">AI tutor</a></li>
+        <li><a href="reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="reference/glossary.html">Glossary</a></li>
+        <li><a href="resources.html" aria-current="page">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <p class="eyebrow">Annotated list</p>
+  <h1>Resources</h1>
+  <p class="lede">The sources behind every claim in the module, each with what it is good for and how far to trust it. Official documentation changes with each release, so when it and a lesson disagree, the documentation wins; please say so, and the lesson will be fixed.</p>
+
+  <h2 id="api">The Claude API</h2>
+  <ul class="resource-list">
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/build-with-claude/working-with-messages">Working with the Messages API</a></h3>
+      <p>Statelessness, multi-turn conversations, system prompts and stop reasons in one place. The page behind <a href="lessons/0001-anatomy-of-a-turn.html">lesson 1</a>.</p>
+      <p class="meta"><span class="tag pick">Start here</span> <span class="tag">Documentation</span> Anthropic · free · 10 minutes · authoritative for the current API</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">Handling stop reasons</a></h3>
+      <p>All seven stop reasons, what each means, and what to do. Read the refusal section twice.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 8 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/build-with-claude/streaming">Streaming messages</a></h3>
+      <p>Server-sent events, and the Python helpers <code>text_stream</code> and <code>get_final_message()</code> that the kit uses.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 10 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a></h3>
+      <p>The setting that replaces sampling parameters as the way to steer a reply, with advice per model. For Haiku 5.5 it recommends <code>low</code> for chat.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 5 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/about-claude/pricing">Pricing</a></h3>
+      <p>Per-model prices, the long-context threshold for Haiku 5.5, caching and batch discounts. Date every figure you copy from it.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 10 minutes · prices change</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/api/errors">Errors</a></h3>
+      <p>Every HTTP error the API returns, with its type, and the <code>request-id</code> header to quote when asking for help.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 5 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/api/versioning">API versions</a></h3>
+      <p>Why <code>temperature</code> fails twice over. SDK 2 sends API version <code>2026-10-21</code>, and under it the sampling parameters <q>are removed. A request that sends any of them returns a 400 error on every model.</q></p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 5 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/manage-claude/workspaces">Workspaces</a></h3>
+      <p>How to give a project its own keys and a spend limit, so that a leaked key has a ceiling.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 10 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://platform.claude.com/docs/en/get-started">Get started with Claude</a></h3>
+      <p>The official quickstart: a Console account, the CLI sign-in or an API key, and a first call in several languages.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 10 minutes</p>
+    </li>
+  </ul>
+
+  <h2 id="claude-code">Claude Code and agent skills</h2>
+  <ul class="resource-list">
+    <li>
+      <h3><a href="https://code.claude.com/docs/en/authentication">Claude Code: authentication</a></h3>
+      <p>The order in which Claude Code chooses credentials, and why an API key in your environment can take over from your subscription.</p>
+      <p class="meta"><span class="tag pick">Before assignment 1</span> <span class="tag">Documentation</span> Anthropic · free · 6 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://code.claude.com/docs/en/permissions">Claude Code: permissions</a></h3>
+      <p>Allow, ask and deny rules, and exactly what a deny rule does and does not stop. The kit's <code>.claude/settings.json</code> follows its example for <code>.env</code>.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 12 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://code.claude.com/docs/en/skills">Claude Code: skills</a></h3>
+      <p>How skills are written, named and invoked, including why plugin skills carry a prefix. Read it before you change the kit's <code>/tutor</code> or <code>/drift-check</code>.</p>
+      <p class="meta"><span class="tag">Documentation</span> Anthropic · free · 15 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://github.com/mattpocock/skills">Matt Pocock, Skills for Real Engineers</a></h3>
+      <p>The skills used in assignments 2 and 3: grilling, specifications, tickets, test-driven development, code review and pull requests. Each is a short Markdown file; read the ones you use.</p>
+      <p class="meta"><span class="tag pick">Before assignment 2</span> <span class="tag">Code</span> GitHub · free · one practitioner's workflow, widely used, opinionated</p>
+    </li>
+  </ul>
+
+  <h2 id="gradio">Gradio</h2>
+  <ul class="resource-list">
+    <li>
+      <h3><a href="https://www.gradio.app/guides/creating-a-chatbot-fast">How to create a chatbot fast</a></h3>
+      <p>The chat function, history, streaming, examples and more. The block form of history appears in its examples; <a href="lessons/0003-gradio-chatinterface.html#history">lesson 3</a> shows both shapes.</p>
+      <p class="meta"><span class="tag pick">Start here</span> <span class="tag">Documentation</span> Gradio · free · 15 minutes · check the version</p>
+    </li>
+    <li>
+      <h3><a href="https://www.gradio.app/guides/getting-started-with-the-python-client">Getting started with the Python client</a></h3>
+      <p>Calling a running app from Python, as the kit's smoke script does.</p>
+      <p class="meta"><span class="tag">Documentation</span> Gradio · free · 10 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://www.gradio.app/docs/gradio/request">gr.Request</a></h3>
+      <p>The request object Gradio passes to your function, and its <code>session_hash</code>, the conversation id the kit uses.</p>
+      <p class="meta"><span class="tag">Documentation</span> Gradio · free · 3 minutes</p>
+    </li>
+  </ul>
+
+  <h2 id="tracing">Tracing and evaluation</h2>
+  <ul class="resource-list">
+    <li>
+      <h3><a href="https://opentelemetry.io/docs/languages/python/instrumentation/">OpenTelemetry: Python instrumentation</a></h3>
+      <p>Tracers, spans and the current span. The general pattern it teaches is the one that breaks across a <code>yield</code> in Gradio, so read it with <a href="lessons/0004-seams-for-what-comes-next.html#trace">lesson 4</a> beside you.</p>
+      <p class="meta"><span class="tag">Documentation</span> OpenTelemetry · free · 20 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://github.com/Arize-ai/openinference/blob/main/spec/attributes/semantic-conventions.md">OpenInference semantic conventions</a></h3>
+      <p>The span kinds and attribute names Phoenix understands. Skim the kinds and the input, output, session and retrieval attributes.</p>
+      <p class="meta"><span class="tag">Specification</span> Arize · free · 10 minutes to skim</p>
+    </li>
+    <li>
+      <h3><a href="https://arize.com/docs/phoenix/tracing/how-to-tracing/setup-tracing/setup-sessions">Phoenix: sessions</a></h3>
+      <p>Grouping the traces of one conversation with a session id.</p>
+      <p class="meta"><span class="tag pick">Before assignment 3</span> <span class="tag">Documentation</span> Arize · free · 8 minutes</p>
+    </li>
+    <li>
+      <h3><a href="https://arize.com/docs/phoenix/evaluation/llm-evals">Phoenix: evaluations</a></h3>
+      <p>Evaluations on traces and datasets, including judges that score an answer with a second model. The next modules start here.</p>
+      <p class="meta"><span class="tag">Documentation</span> Arize · free · 15 minutes · a vendor's documentation of its own tool</p>
+    </li>
+    <li>
+      <h3><a href="https://arize.com/docs/phoenix/self-hosting/deployment-options/docker">Phoenix: running it with Docker</a></h3>
+      <p>The alternative to <code>uvx --from arize-phoenix phoenix serve</code> if you already use Docker.</p>
+      <p class="meta"><span class="tag">Documentation</span> Arize · free · 5 minutes</p>
+    </li>
+  </ul>
+
+  <h2 id="papers">Papers and books</h2>
+  <ul class="resource-list">
+    <li>
+      <h3><a href="https://arxiv.org/abs/2005.11401">Patrick Lewis and others, Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a></h3>
+      <p>The 2020 paper that named RAG. Read the abstract and the introduction; the rest is for the retrieval module.</p>
+      <p class="meta"><span class="tag">Paper</span> arXiv, 2020 · free · 15 minutes for the first pages</p>
+    </li>
+    <li>
+      <h3><a href="https://arxiv.org/abs/2404.16130">Darren Edge and others, From Local to Global: A Graph RAG Approach to Query-Focused Summarization</a></h3>
+      <p>The GraphRAG paper: an entity graph built from documents, then summaries of related groups. Read the abstract before the <a href="reference/looking-ahead.html#graphrag">Looking ahead</a> page.</p>
+      <p class="meta"><span class="tag">Paper</span> arXiv, 2024 · free · from the method's developers, so read its evaluation with that in mind</p>
+    </li>
+    <li>
+      <h3><a href="https://www.informit.com/articles/article.aspx?p=359417&amp;seqNum=2">Michael Feathers, Working Effectively with Legacy Code: the seam model</a></h3>
+      <p>Where the word <q>seam</q> comes from, in an excerpt from the book. The idea behind <a href="lessons/0004-seams-for-what-comes-next.html">lesson 4</a>.</p>
+      <p class="meta"><span class="tag">Book excerpt</span> InformIT · free · an excerpt from the 2004 book, a classic of testing practice</p>
+    </li>
+  </ul>
+
+  <p class="meta">Every link was read on 9 December 2026. The module's examples use invented companies; none of these sources mentions them.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="tutor.html"><span>Practice</span>The AI tutor</a>
+    <a class="next" href="index.html"><span>Back</span>Module home</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the Resources page.</p>
+  </div>
+</footer>
+</body>
+</html>

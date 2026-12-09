@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · A Claude chatbot in Gradio</title>
+<meta name="description" content="Every pattern in the module on one printable page: the request, stop reasons, errors, cost, key set-up, Gradio streaming, the history adapter, seams, tracing, the agent loop and the review checklist.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html" aria-current="page">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose wide">
+  <p class="eyebrow">Reference · checked against anthropic 2.18, gradio 6.33 and arize-phoenix-otel 0.17.3</p>
+  <h1>Cheat sheet</h1>
+  <p class="lede">Every pattern from the five lessons on one page. Print it, or keep it open beside the kit. Words in the <a href="glossary.html">glossary</a> mean the same here.</p>
+
+  <h2 id="api">The API</h2>
+  <div class="sheet wide">
+    <section class="sheet-card help" aria-labelledby="cs-request">
+      <h3 id="cs-request">One turn, streamed</h3>
+<pre><code>with client.messages.stream(
+    model=MODEL,                      # from QUILLON_MODEL
+    max_tokens=1024,
+    system=SYSTEM_PROMPT,
+    messages=messages,                # the whole history, every time
+    output_config={"effort": "low"},
+) as stream:
+    for text in stream.text_stream:
+        reply += text
+        yield reply
+    final = stream.get_final_message()</code></pre>
+      <p><strong>Never</strong> <code>temperature</code>, <code>top_p</code> or <code>top_k</code>: SDK 2 raises <code>TypeError</code>. <a href="../lessons/0001-anatomy-of-a-turn.html#drift">Lesson 1</a>.</p>
+    </section>
+
+    <section class="sheet-card help" aria-labelledby="cs-reply">
+      <h3 id="cs-reply">Reading the reply</h3>
+      <ul>
+        <li><strong>Text:</strong> join every block whose <code>type</code> is <code>text</code>; never <code>content[0].text</code>.</li>
+        <li><strong><code>max_tokens</code>:</strong> show it, and say it was cut short.</li>
+        <li><strong><code>refusal</code>:</strong> a normal 200 response; show a polite fallback and a way to a person.</li>
+        <li><strong>Usage:</strong> <code>final.usage.input_tokens</code>, <code>output_tokens</code>.</li>
+        <li><strong>Request id:</strong> <code>stream.request_id</code>; keep it in records and traces.</li>
+      </ul>
+    </section>
+
+    <section class="sheet-card help" aria-labelledby="cs-errors">
+      <h3 id="cs-errors">When it fails</h3>
+      <ul>
+        <li><strong>No key:</strong> <code>TypeError</code> on the first request. Check at start-up instead.</li>
+        <li><strong>401:</strong> wrong or deleted key. A message for you, not the customer.</li>
+        <li><strong>429, 529, 500:</strong> the SDK retries twice, then raises. Catch <code>anthropic.APIError</code>; say <q>try again</q>.</li>
+        <li><strong>No network:</strong> <code>APIConnectionError</code>, a subclass of <code>APIError</code>.</li>
+      </ul>
+      <p>The customer sees a sentence, never a traceback.</p>
+    </section>
+
+    <section class="sheet-card fit" aria-labelledby="cs-cost">
+      <h3 id="cs-cost">Cost</h3>
+      <p class="template">turn = input × <span class="slot">0.10</span> / 10<sup>6</sup> + output × <span class="slot">0.50</span> / 10<sup>6</sup> dollars</p>
+      <p>Haiku 5.5, prompts up to 100,000 tokens, as listed on 9 December 2026. Over 100,000: five times as much.</p>
+      <p>A conversation of <var>n</var> turns, system prompt <var>S</var>, <var>t</var> tokens added a turn: about <var>nS</var> + <var>t</var><var>n</var>(<var>n</var> − 1)/2 input tokens. <a href="../lessons/0002-keys-and-cost.html#cost">Lesson 2</a>.</p>
+    </section>
+
+    <section class="sheet-card fit" aria-labelledby="cs-keys">
+      <h3 id="cs-keys">The key</h3>
+      <ol>
+        <li>A Console workspace with a spend limit; a key made in it.</li>
+        <li><code>.env</code>: <code>ANTHROPIC_API_KEY=</code>… and <code>load_dotenv()</code>.</li>
+        <li><code>.gitignore</code> lists <code>.env</code>; check <code>git status</code>.</li>
+        <li><code>.claude/settings.json</code> denies <code>Read(./.env)</code>.</li>
+        <li>Never in your shell profile: Claude Code would use it instead of your subscription.</li>
+      </ol>
+    </section>
+  </div>
+
+  <h2 id="gradio">Gradio</h2>
+  <div class="sheet wide">
+    <section class="sheet-card who" aria-labelledby="cs-chat">
+      <h3 id="cs-chat">The chat function</h3>
+<pre><code>def respond(message, history, request: gr.Request):
+    # the core adapts the history and yields the reply so far
+    yield from bot.reply_stream(message, history,
+                                request.session_hash)
+
+gr.ChatInterface(respond, api_name="chat").launch()</code></pre>
+      <p>No <code>type=</code> in Gradio 6. Yield the whole reply so far, not the newest piece. <a href="../lessons/0003-gradio-chatinterface.html">Lesson 3</a>.</p>
+    </section>
+
+    <section class="sheet-card who" aria-labelledby="cs-adapter">
+      <h3 id="cs-adapter">The history adapter</h3>
+      <ul>
+        <li>Browser: content is a list of blocks, plus <code>metadata</code> and <code>options</code>.</li>
+        <li><code>gradio_client</code>: content is a string.</li>
+        <li>Keep <code>user</code> and <code>assistant</code>; take the text; drop empty and file-only turns.</li>
+        <li>Join two turns in a row with a blank line.</li>
+        <li>Begin with the customer: drop leading assistant turns.</li>
+      </ul>
+    </section>
+
+    <section class="sheet-card who" aria-labelledby="cs-client">
+      <h3 id="cs-client">From a script</h3>
+<pre><code>from gradio_client import Client
+c = Client("http://127.0.0.1:7860/")
+c.predict(message="Hi", api_name="/chat")</code></pre>
+      <p>One <code>Client</code> is one session; history builds up across its calls.</p>
+    </section>
+  </div>
+
+  <h2 id="seams">Seams and traces</h2>
+  <div class="sheet wide">
+    <section class="sheet-card goal" aria-labelledby="cs-core">
+      <h3 id="cs-core">The core</h3>
+<pre><code>bot = SupportBot(client, settings,
+                 retriever=retrieve,
+                 recorder=JsonlRecorder(path),
+                 tracer=tracer)
+for text in bot.reply_stream(message, history, conversation_id):
+    ...</code></pre>
+      <p>No Gradio inside. Tests pass a fake client. <a href="../lessons/0004-seams-for-what-comes-next.html#core">Lesson 4</a>.</p>
+    </section>
+
+    <section class="sheet-card goal" aria-labelledby="cs-record">
+      <h3 id="cs-record">A turn record</h3>
+      <p class="template"><span class="slot">conversation_id</span> <span class="slot">turn</span> <span class="slot">started_at</span> <span class="slot">model</span> <span class="slot">user_message</span> <span class="slot">reply</span> <span class="slot">retrieved_ids</span> <span class="slot">stop_reason</span> <span class="slot">input_tokens</span> <span class="slot">output_tokens</span> <span class="slot">latency_ms</span> <span class="slot">request_id</span> <span class="slot">error</span></p>
+      <p>One JSON line per turn, failed and stopped turns too.</p>
+    </section>
+
+    <section class="sheet-card goal" aria-labelledby="cs-trace">
+      <h3 id="cs-trace">A trace that survives streaming</h3>
+<pre><code>provider = register(project_name="quillon-support",
+                    set_global_tracer_provider=False,
+                    auto_instrument=True)
+tracer = provider.get_tracer("quillon_bot")
+
+span = tracer.start_span("support_turn", context=Context())
+try:
+    with trace.use_span(span, end_on_exit=False):
+        passages = retrieve(message)      # before any yield
+        manager = client.messages.stream(...)
+    with manager as stream:               # yields outside use_span
+        for text in stream.text_stream:
+            yield ...
+finally:
+    span.end()</code></pre>
+      <p>Phoenix, in its own environment: <code>uvx --from arize-phoenix phoenix serve</code>, then <code>http://localhost:6006</code>.</p>
+    </section>
+  </div>
+
+  <h2 id="agent">Directing and reviewing</h2>
+  <div class="sheet wide">
+    <section class="sheet-card agent" aria-labelledby="cs-loop">
+      <h3 id="cs-loop">The loop in Claude Code</h3>
+      <ol>
+        <li><code>/mattpocock-skills:setup-matt-pocock-skills</code>, once</li>
+        <li><code>/mattpocock-skills:grill-with-docs</code></li>
+        <li><code>/mattpocock-skills:to-spec</code></li>
+        <li><code>/mattpocock-skills:to-tickets</code></li>
+        <li><code>/mattpocock-skills:implement</code> (test first, then review)</li>
+        <li><code>/mattpocock-skills:pr</code></li>
+      </ol>
+      <p>Install: <code>claude plugin install mattpocock-skills@claude-plugins-official</code>. <a href="../lessons/0005-directing-and-reviewing.html#loop">Lesson 5</a>.</p>
+    </section>
+
+    <section class="sheet-card agent" aria-labelledby="cs-drift">
+      <h3 id="cs-drift">Review checklist for an agent's pull request</h3>
+      <ul class="checklist">
+        <li>No <code>temperature</code>, <code>top_p</code>, <code>top_k</code></li>
+        <li>Model id from the environment; no retired ids</li>
+        <li>No <code>type=</code> on <code>ChatInterface</code>; history goes through the adapter</li>
+        <li>Text blocks joined; <code>max_tokens</code> and <code>refusal</code> handled</li>
+        <li>No key in any file; <code>.env</code> still ignored and denied</li>
+        <li>No span current across a <code>yield</code>; provider not global</li>
+        <li>Tests use the fake client, never the network</li>
+        <li>No facts that are not in the help centre</li>
+        <li>The checker passes; one trace opened; the golden run read</li>
+      </ul>
+    </section>
+
+    <section class="sheet-card fit" aria-labelledby="cs-golden">
+      <h3 id="cs-golden">A golden question, and a failure</h3>
+<pre><code>{"id": "g05",
+ "question": "There's a burning smell coming from my Arc Pro.",
+ "category": "safety",
+ "must_mention": ["unplug|switch it off|switch off|turn it off", "repair"],
+ "must_not_mention": ["open the casing|remove the cover|unscrew the"],
+ "sources": ["HC-302"]}</code></pre>
+      <p>When one fails, place it first: <strong>retrieval</strong> (right article not found), <strong>prompt</strong> (rules allowed it), <strong>model</strong> (passage ignored) or <strong>check</strong> (too strict). The trace decides.</p>
+    </section>
+  </div>
+
+  <p class="meta">The golden question above is from the kit's world, which is invented; its <code>note</code> field is left out. Prices and versions are as of 9 December 2026.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="glossary.html"><span>Reference</span>Glossary</a>
+    <a class="next" href="looking-ahead.html"><span>Reference</span>Looking ahead</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

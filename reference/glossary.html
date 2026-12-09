@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary · A Claude chatbot in Gradio</title>
+<meta name="description" content="Every term in the module with one meaning: chat turns, keys and cost, Gradio, seams, traces, golden questions and evaluation, each with the lesson that teaches it.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html" aria-current="page">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <p class="eyebrow">Reference</p>
+  <h1>Glossary</h1>
+  <p class="lede">Forty-seven terms, each with one meaning. The lessons, the assignments and the tutor use them this way, so that a word never shifts under you.</p>
+
+  <h2 id="turns">Chat turns</h2>
+  <dl class="glossary">
+    <dt id="messages-api">Messages API</dt>
+    <dd>Anthropic's API for conversation. A request names a model, a <code>max_tokens</code> ceiling, a system prompt and a list of messages; the reply is a message with content, a stop reason and usage. <span class="see">Lesson <a href="../lessons/0001-anatomy-of-a-turn.html#one-request">1</a>.</span></dd>
+
+    <dt id="stateless">Stateless</dt>
+    <dd>Remembering nothing between requests. By default the Messages API is stateless, so every request carries the system prompt and the whole conversation so far. Memory is the app's job, and cost grows with length. <span class="see">Lesson <a href="../lessons/0001-anatomy-of-a-turn.html#stateless">1</a>.</span></dd>
+
+    <dt id="system-prompt">System prompt</dt>
+    <dd>Text sent beside the messages, not as one of them, that applies to the whole conversation: who the assistant is, what it may discuss, where facts come from, and the rules it keeps. It is resent, and billed, on every request.</dd>
+
+    <dt id="message">Message</dt>
+    <dd>One turn of the conversation, with a role, <code>user</code> or <code>assistant</code>, and content. Keep the list beginning with a user turn and the roles taking turns.</dd>
+
+    <dt id="content-block">Content block</dt>
+    <dd>One piece of a message's content, with a type such as <code>text</code>. A reply's content is a list of blocks, so join the text blocks rather than reading <code>content[0].text</code>. Gradio's history uses blocks too, in a shape of its own.</dd>
+
+    <dt id="stop-reason">Stop reason</dt>
+    <dd>Why the model stopped: <code>end_turn</code>, <code>max_tokens</code>, <code>stop_sequence</code>, <code>tool_use</code>, <code>pause_turn</code>, <code>refusal</code> or <code>model_context_window_exceeded</code>. A chat app must handle <code>max_tokens</code> (cut short) and <code>refusal</code> (declined, returned as a normal response). <span class="see">Lesson <a href="../lessons/0001-anatomy-of-a-turn.html#reading">1</a>.</span></dd>
+
+    <dt id="max-tokens">max_tokens</dt>
+    <dd>The ceiling you set on the length of a reply, in tokens. A reply that reaches it stops mid-thought, with the stop reason <code>max_tokens</code>.</dd>
+
+    <dt id="token">Token</dt>
+    <dd>The unit the model reads and writes, and the unit of price: a fragment of a word, on average. <code>usage.input_tokens</code> counts what you sent, system prompt included; <code>usage.output_tokens</code> counts the reply.</dd>
+
+    <dt id="effort">Effort</dt>
+    <dd>A request setting, <code>output_config={"effort": ...}</code>, from <code>low</code> to <code>max</code>, that trades thoroughness against tokens and time. Haiku 5.5 defaults to <code>medium</code>; the docs advise <code>low</code> for chat. It replaces the sampling parameters that SDK 2 removed as the way to steer a reply.</dd>
+
+    <dt id="request-id">Request id</dt>
+    <dd>The unique id of one API request, in the <code>request-id</code> response header. Keep it in records and traces so that one bad answer can be traced to the exact request.</dd>
+
+    <dt id="drift">API drift</dt>
+    <dd>Code that a coding agent writes from its memory of older libraries and that no longer works: <code>temperature</code> in SDK 2, <code>type="messages"</code> in Gradio 6, <code>content[0].text</code>, retired model ids. <span class="see">Lessons <a href="../lessons/0001-anatomy-of-a-turn.html#drift">1</a> and <a href="../lessons/0005-directing-and-reviewing.html#memory">5</a>; the kit's <code>/drift-check</code> skill.</span></dd>
+  </dl>
+
+  <h2 id="keys">Keys and cost</h2>
+  <dl class="glossary">
+    <dt id="api-key">API key</dt>
+    <dd>A secret that lets code call the API and spend your credits. It lives in <code>.env</code>, never in code, a shell profile, a commit or a chat. <span class="see">Lesson <a href="../lessons/0002-keys-and-cost.html#where">2</a>.</span></dd>
+
+    <dt id="workspace">Workspace</dt>
+    <dd>A division of a Claude Console organisation with its own keys and limits. A key made in a workspace with a spend limit can cost at most that limit.</dd>
+
+    <dt id="env-file">.env file</dt>
+    <dd>A file of <code>NAME=value</code> lines that <code>load_dotenv()</code> reads into the environment at start-up. Listed in <code>.gitignore</code> so Git never tracks it.</dd>
+
+    <dt id="deny-rule">Deny rule</dt>
+    <dd>A Claude Code permission rule, such as <code>Read(./.env)</code> in <code>.claude/settings.json</code>, that stops Claude's file tools, and shell commands it can analyse, from opening a file. It does not stop a script your code runs; the sandbox does that.</dd>
+
+    <dt id="usage">Usage</dt>
+    <dd>The token counts in a reply: input and output. Multiply by the price per million and add up, and you have the cost of a turn.</dd>
+
+    <dt id="prompt-caching">Prompt caching</dt>
+    <dd>An API feature that stores a prompt prefix, such as a long system prompt, for a few minutes, and charges a fraction of the input price to read it again. Off unless you ask for it.</dd>
+  </dl>
+
+  <h2 id="gradio">Gradio</h2>
+  <dl class="glossary">
+    <dt id="chatinterface">ChatInterface</dt>
+    <dd>Gradio's class that turns a function <code>fn(message, history)</code> into a chat page, an API and a Stop button. In Gradio 6 it has no <code>type</code> argument. <span class="see">Lesson <a href="../lessons/0003-gradio-chatinterface.html#one-function">3</a>.</span></dd>
+
+    <dt id="history-adapter">History adapter</dt>
+    <dd>The small function, <code>to_anthropic_messages(history)</code>, that turns Gradio's history into API messages: text out of blocks or strings, empty turns dropped, turns in a row joined, beginning with the customer. <span class="see">Lesson <a href="../lessons/0003-gradio-chatinterface.html#history">3</a>.</span></dd>
+
+    <dt id="streaming">Streaming</dt>
+    <dd>Sending the reply as it is written. The API streams by server-sent events; a Gradio function streams by yielding the whole reply so far, each value replacing the last.</dd>
+
+    <dt id="gradio-client">gradio_client</dt>
+    <dd>Gradio's Python client, which calls a running app's API: <code>Client(url).predict(message=..., api_name="/chat")</code>. One client is one session, so history builds up across its calls.</dd>
+
+    <dt id="session-hash">Session hash</dt>
+    <dd>The id Gradio gives each page load, on <code>gr.Request.session_hash</code>. Used as the conversation id for records and the <code>session.id</code> of traces.</dd>
+  </dl>
+
+  <h2 id="seams">Seams, records and traces</h2>
+  <dl class="glossary">
+    <dt id="seam">Seam</dt>
+    <dd>In Michael Feathers' words, <q>a place where you can alter behavior in your program without editing in that place</q>. This module's three: retrieval, records and traces. <span class="see">Lesson <a href="../lessons/0004-seams-for-what-comes-next.html#one-file">4</a>.</span></dd>
+
+    <dt id="core">Core</dt>
+    <dd>The part of the bot that builds the prompt, calls the model, handles stop reasons and errors, and yields the reply: <code>SupportBot</code>. It imports no Gradio and is handed its client, retriever, recorder and tracer.</dd>
+
+    <dt id="fake-client">Fake client</dt>
+    <dd>A stand-in for the Anthropic client in tests. It streams canned pieces, reports a chosen stop reason, or raises a chosen error, so every path is tested with no key, no network and no cost.</dd>
+
+    <dt id="retriever">Retriever</dt>
+    <dd>The function behind the retrieval seam: <code>retrieve(question)</code> returns the passages most likely to answer it. A keyword search in assignment 2; search by embeddings, then a graph, in later modules.</dd>
+
+    <dt id="passage">Passage</dt>
+    <dd>What a retriever returns: an id, a title, the text and a score. The system prompt is built from passages, and the bot cites their ids.</dd>
+
+    <dt id="rag">Retrieval-augmented generation (RAG)</dt>
+    <dd>Answering with a model plus an index searched at question time: the paper that named it joins <q>parametric memory</q> (the model) to <q>non-parametric memory</q> (the index). <span class="see"><a href="looking-ahead.html#rag">Looking ahead</a>.</span></dd>
+
+    <dt id="graphrag">GraphRAG</dt>
+    <dd>Retrieval over a knowledge graph built from the documents: entities and relations first, then summaries of closely related groups. <span class="see"><a href="looking-ahead.html#graphrag">Looking ahead</a>.</span></dd>
+
+    <dt id="turn-record">Turn record</dt>
+    <dd>One JSON line per turn: conversation id, turn, model, message, reply, retrieved ids, stop reason, tokens, latency, request id and error. Failed and stopped turns are recorded too. <span class="see">Lesson <a href="../lessons/0004-seams-for-what-comes-next.html#record">4</a>.</span></dd>
+
+    <dt id="trace">Trace</dt>
+    <dd>A tree of spans for one unit of work; here, one turn. <span class="see">Lesson <a href="../lessons/0004-seams-for-what-comes-next.html#trace">4</a>.</span></dd>
+
+    <dt id="span">Span</dt>
+    <dd>One timed step in a trace, with a name, a parent and attributes. A span must never stay current across a <code>yield</code> in a Gradio stream.</dd>
+
+    <dt id="openinference">OpenInference</dt>
+    <dd>Conventions on top of OpenTelemetry for AI applications: span kinds such as <code>CHAIN</code>, <code>RETRIEVER</code> and <code>LLM</code>, and attributes such as <code>input.value</code>, <code>output.value</code> and <code>session.id</code>.</dd>
+
+    <dt id="phoenix">Arize Phoenix</dt>
+    <dd>An open-source tool that receives traces, draws them, groups them into sessions, and runs evaluations on them. Run it apart from the app: <code>uvx --from arize-phoenix phoenix serve</code>.</dd>
+
+    <dt id="session">Session</dt>
+    <dd>The traces of one conversation, grouped in Phoenix by a shared <code>session.id</code> attribute.</dd>
+
+    <dt id="tracer-provider">Tracer provider</dt>
+    <dd>The OpenTelemetry object that makes tracers and sends spans somewhere. Do not make Phoenix's provider global under Gradio, or FastAPI's own request spans flood Phoenix.</dd>
+  </dl>
+
+  <h2 id="directing">Directing and evaluating</h2>
+  <dl class="glossary">
+    <dt id="grilling">Grilling</dt>
+    <dd>Being questioned by the agent, one question at a time, about a plan before any code: Matt Pocock's <code>grill-me</code> and <code>grill-with-docs</code> skills. <span class="see">Lesson <a href="../lessons/0005-directing-and-reviewing.html#loop">5</a>.</span></dd>
+
+    <dt id="spec">Specification</dt>
+    <dd>A written statement of what to build and how to tell it is done, with acceptance criteria. The <code>to-spec</code> skill writes one from a grilling.</dd>
+
+    <dt id="ticket">Ticket</dt>
+    <dd>A thin slice of a specification that works end to end and can be tested on its own. The <code>to-tickets</code> skill writes them.</dd>
+
+    <dt id="tdd">Test-driven development</dt>
+    <dd>Writing a failing test for one behaviour, then the code that passes it, then tidying, one behaviour at a time. The <code>tdd</code> skill runs this loop.</dd>
+
+    <dt id="acceptance-criterion">Acceptance criterion</dt>
+    <dd>A condition a reviewer can check without asking the author: what to do, and what to see. <q>Two questions in one tab give two traces with nested spans</q>, not <q>add tracing</q>. <span class="see">Lesson <a href="../lessons/0005-directing-and-reviewing.html#criteria">5</a>.</span></dd>
+
+    <dt id="golden-question">Golden question</dt>
+    <dd>A fixed test question with what a good answer must mention, what it must never say, and its sources. The kit has seventeen, across seven kinds. <span class="see">Lesson <a href="../lessons/0005-directing-and-reviewing.html#golden">5</a>.</span></dd>
+
+    <dt id="golden-run">Golden run</dt>
+    <dd>All the golden questions sent through the core, with results, a summary, retrieval hits and cost written to <code>runs/</code>. Compare runs across commits.</dd>
+
+    <dt id="eval">Evaluation</dt>
+    <dd>Measuring a system's answers over many inputs against stated criteria. A golden run is the simplest kind; later modules add scoring by a second model.</dd>
+
+    <dt id="failure-analysis">Failure analysis</dt>
+    <dd>Placing a failed answer before fixing it: did retrieval, the prompt, the model or the check fail? The trace is the evidence.</dd>
+
+    <dt id="llm-as-judge">LLM as judge</dt>
+    <dd>Scoring an answer with a second model against a rubric. Phoenix runs such evaluators on traces and datasets. <span class="see"><a href="looking-ahead.html#evals">Looking ahead</a>.</span></dd>
+
+    <dt id="pull-request">Pull request</dt>
+    <dd>A proposed change on GitHub, with a description, a diff and checks. An agent's pull request is reviewed like any model output: with evidence.</dd>
+  </dl>
+
+  <p class="meta">Definitions were checked against the linked lessons and their sources on 9 December 2026.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="../index.html"><span>Back</span>Module home</a>
+    <a class="next" href="cheat-sheet.html"><span>Reference</span>Cheat sheet</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>
