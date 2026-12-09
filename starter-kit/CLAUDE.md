@@ -26,8 +26,10 @@ later modules add retrieval (RAG, then GraphRAG) and evaluate it with traces in 
 
 ## Secrets
 
-- The key is in `.env`, which is gitignored. You cannot read it, and you must not try to:
-  `.claude/settings.json` denies it. If a key is missing, ask the user to add it to `.env`.
+- The key is in `.env`, which is gitignored. Never read or print the key yourself, with a file
+  tool, a shell command, a script or a test. `.claude/settings.json` blocks file tools and commands
+  such as `cat`, but not a script that opens the file, so there the rule is yours to keep. The app
+  loading it with `load_dotenv()` is fine. If a key is missing, ask the user to add it to `.env`.
 - Never write a key, or anything that looks like one, into a file, a test, a commit or a message.
 
 ## Facts

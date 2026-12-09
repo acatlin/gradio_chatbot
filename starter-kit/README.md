@@ -19,9 +19,10 @@ it with traces in Arize Phoenix.
    separately: a Pro plan includes no API credits. The whole module costs well under a dollar
    with Claude Haiku 5.5.
 3. **Keep it in `.env`.** Copy `.env.example` to `.env` and paste the key after
-   `ANTHROPIC_API_KEY=`. Git ignores `.env`, and `.claude/settings.json` stops Claude Code from
-   reading it. Do not export the key in your shell: Claude Code would offer to use it, and bill
-   your coding sessions to the API instead of your subscription.
+   `ANTHROPIC_API_KEY=`. Git ignores `.env`. `.claude/settings.json` keeps it from Claude Code's
+   file tools and from shell commands such as `cat`; a script that opens the file itself can still
+   read it, which is how your app gets the key. Do not export the key in your shell: Claude Code
+   would offer to use it, and bill your coding sessions to the API instead of your subscription.
 4. **A repository.** Assignments 2 and 3 work on branches, and assignment 3's skills open issues
    and a pull request, so put the kit under Git and on GitHub now. Run `git init` and then
    `git status`: `.env` must not be listed. Then `git add -A` and
@@ -61,8 +62,9 @@ page rather than trusting them.
 ## Using it with Claude Code
 
 Start `claude` in this folder. It reads `CLAUDE.md`. The project's settings let it run the tests
-and the checks without asking, ask you before anything that calls the API or pushes, and never let
-it read `.env`. Install Matt Pocock's skills for assignments 2 and 3:
+and the checks without asking, ask you before anything that calls the API or pushes, and keep
+`.env` from its file tools and from commands such as `cat`. Install Matt Pocock's skills for
+assignments 2 and 3:
 
 ```text
 claude plugin install mattpocock-skills@claude-plugins-official
