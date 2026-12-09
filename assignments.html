@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assignments · A Claude chatbot in Gradio</title>
+<meta name="description" content="Three assignments on one invented company, each harder than the last: a streaming Claude chat in Gradio by hand, a testable core with seams built with an agent, and traces and a golden run built by an agent and reviewed as a pull request.">
+<link rel="stylesheet" href="assets/css/course.css">
+<script src="assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="index.html#lessons">Lessons</a></li>
+        <li><a href="assignments.html" aria-current="page">Assignments</a></li>
+        <li><a href="reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="tutor.html">AI tutor</a></li>
+        <li><a href="reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="reference/glossary.html">Glossary</a></li>
+        <li><a href="resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <p class="eyebrow">Three assignments, one company</p>
+  <h1>Assignments</h1>
+  <p class="lede">You build a support chatbot for Quillon Espresso, an invented maker of home espresso machines. First by hand, then with a coding agent writing the core while you review each test, then with the agent doing most of the work and you reviewing its pull request.</p>
+
+  <p>Each assignment leaves the bot in a state the next one needs, and the last leaves it ready for the modules on retrieval and evaluation that follow. Quillon's help centre, policy and golden questions are invented, so that the facts are fixed, checkable and nobody's real customers.</p>
+
+  <h2 id="kit">The kit</h2>
+  <p><a class="button" href="downloads/support-bot-kit.zip">Download the kit</a></p>
+  <div class="table-wrap">
+    <table>
+      <caption>What is in the kit</caption>
+      <thead><tr><th scope="col">Path</th><th scope="col">What it holds</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>world/</code></th><td>The invented company: fifteen help articles, a ten-rule policy and seventeen golden questions</td></tr>
+        <tr><th scope="row"><code>app.py</code>, <code>tests/</code></th><td>The skeleton for assignment 1, and tests that never call the API</td></tr>
+        <tr><th scope="row"><code>a1-</code>, <code>a2-</code>, <code>a3-</code> folders</th><td>Instructions, a rubric and a submission form for each assignment</td></tr>
+        <tr><th scope="row"><code>scripts/check.py</code></th><td>Your progress on each assignment, and guards against the mistakes agents make: keys in files, removed parameters, broken traces</td></tr>
+        <tr><th scope="row"><code>scripts/smoke.py</code></th><td>A three-turn conversation with your running app, through <code>gradio_client</code></td></tr>
+        <tr><th scope="row"><code>CLAUDE.md</code>, <code>.claude/</code></th><td>Rules for Claude Code; permissions that deny it <code>.env</code> and ask before anything that costs money; a <code>/tutor</code> and a <code>/drift-check</code> skill</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="setup">Set up once</h2>
+  <ol class="steps">
+    <li><h3>Python and uv</h3><p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, then run <code>uv sync</code> in the kit. It fetches a suitable Python if you need one. With pip instead, use <code>requirements.txt</code>.</p></li>
+    <li><h3>A key, with a ceiling</h3><p>In the <a href="https://platform.claude.com/">Claude Console</a>, make a workspace with a spend limit and a key inside it. A Pro subscription includes no API credits. <a href="lessons/0002-keys-and-cost.html#where">Lesson 2</a> explains each step.</p></li>
+    <li><h3>Keep it in <code>.env</code></h3><p>Copy <code>.env.example</code> to <code>.env</code> and paste the key. Never export it in your shell: Claude Code would use it in place of your subscription.</p></li>
+    <li><h3>A repository</h3><p>Assignments 2 and 3 work on branches and pull requests. Run <code>git init</code>, check that <code>git status</code> does not list <code>.env</code>, commit, and push to a private GitHub repository. With the <a href="https://cli.github.com/">GitHub CLI</a> signed in: <code>gh repo create quillon-support-bot --private --source=. --push</code>.</p></li>
+    <li><h3>Check</h3><p><code>uv run python scripts/check.py a1</code> lists what to do. It shows FAIL for something wrong, TO FINISH for work not done yet.</p></li>
+  </ol>
+  <p>The whole module costs well under a dollar with Claude Haiku 5.5. The tests and the checker never call the API.</p>
+
+  <h2 id="a1">Assignment 1: get it talking</h2>
+  <p class="meta">By hand · about 3 hours · lessons 1 to 3</p>
+  <p>A streaming support chat: Gradio in front, Claude Haiku 5.5 behind, the key in <code>.env</code>, and the whole help centre in the system prompt. You write the code yourself. You may ask an agent or the tutor to explain an error or a line of the docs, but not to write these functions: you can only review an agent's code later if you have written the plain version once.</p>
+  <ol>
+    <li>Read the key check in <code>main()</code>, and run the app without a key to see it work.</li>
+    <li>Write the policy part of the system prompt from <code>world/policies.md</code>, in your own words, and load the help centre.</li>
+    <li>Write the history adapter until every test passes.</li>
+    <li>Stream the reply; handle <code>max_tokens</code>, <code>refusal</code> and API errors.</li>
+    <li>Run the smoke script, then measure tokens and cost over its three-turn conversation.</li>
+  </ol>
+  <div class="table-wrap">
+    <table id="rubric-a1">
+      <caption>How assignment 1 is marked: 100 points</caption>
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">What earns them</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Runs and streams</th><td>25</td><td>The app starts, stops at once with a clear message when the key is missing, streams replies, and the smoke script's memory check passes.</td></tr>
+        <tr><th scope="row">History adapter</th><td>20</td><td>Every test in <code>tests/test_app.py</code> passes, and the submission shows the two history shapes you saw.</td></tr>
+        <tr><th scope="row">System prompt</th><td>15</td><td>Each policy rule is there, numbered, in your words; the help centre is loaded; answers stay in scope.</td></tr>
+        <tr><th scope="row">Failure handling</th><td>15</td><td><code>max_tokens</code>, <code>refusal</code> and API errors each produce a friendly message; nothing reaches the user as a traceback.</td></tr>
+        <tr><th scope="row">Secrets hygiene</th><td>10</td><td>The key is only in <code>.env</code>; the checker has no FAIL; the key never appears in the repository's history.</td></tr>
+        <tr><th scope="row">Measurement and reflection</th><td>15</td><td>A token and cost table from real <code>usage</code> numbers, why input grows each turn, and one honest failure.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="a2">Assignment 2: seams and records</h2>
+  <p class="meta">Half by hand, half with Claude Code · about 4 hours · lesson 4</p>
+  <p>The single file becomes a small package with three seams: a core that knows nothing of the interface, a retriever that the retrieval module will replace, and a record of every turn. You write the retriever by hand. Claude Code writes the core test-first with Matt Pocock's <code>tdd</code> skill, while you read each test before you let it write the code.</p>
+  <ol>
+    <li>Move the adapter into the package, by hand.</li>
+    <li>Write a keyword retriever and its <code>Passage</code> type, by hand, until five expected-first cases pass.</li>
+    <li>Build the core test-first with the agent: streaming, history, the system prompt from passages, stop reasons, errors and Stop, all against a fake client.</li>
+    <li>Record every turn as a JSON line, failed and stopped turns included.</li>
+    <li>Make <code>app.py</code> thin, then compare input tokens with assignment 1 from the records.</li>
+  </ol>
+  <div class="table-wrap">
+    <table id="rubric-a2">
+      <caption>How assignment 2 is marked: 100 points</caption>
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">What earns them</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Core and seams</th><td>25</td><td>The core imports no Gradio and makes no client; the client, retriever and recorder are passed in; <code>app.py</code> only builds the interface.</td></tr>
+        <tr><th scope="row">Tests</th><td>25</td><td>At least eight tests that use the fake client, cover the error, refusal, cut-short and Stop paths, and all pass with no network.</td></tr>
+        <tr><th scope="row">Retrieval seam</th><td>15</td><td>A <code>Passage</code> type, a keyword retriever written by hand, and the five expected-first cases pass.</td></tr>
+        <tr><th scope="row">Turn records</th><td>15</td><td>One JSON line per turn with every required field, including failed and stopped turns.</td></tr>
+        <tr><th scope="row">Evidence</th><td>10</td><td>Input tokens compared with assignment 1 from the records, and one retrieval miss explained.</td></tr>
+        <tr><th scope="row">Working with the agent</th><td>10</td><td>The AI log covers the test-first session, with at least one proposal you rejected or changed, and why.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="a3">Assignment 3: an agent-built golden run, with traces</h2>
+  <p class="meta">Mostly agentic · about 5 hours · lesson 5</p>
+  <p>Claude Code builds two things while you direct and review it: tracing of every turn to Arize Phoenix, and a golden run that asks the seventeen golden questions and checks the answers. The work arrives as a pull request, and your main deliverable is your review of it. This is the bridge to the evaluation module, which adds judges to the same runner and reads the same traces.</p>
+  <ol>
+    <li>Set up the skills, then be grilled on the plan with <code>grill-with-docs</code>.</li>
+    <li>Turn the conversation into a specification with acceptance criteria, and tickets.</li>
+    <li>Let the agent implement them test-first, and open a pull request.</li>
+    <li>Review it: <code>/drift-check main</code>, the tests, the checker, one trace, the golden run. Write findings with file and line; have them fixed; merge.</li>
+    <li>Analyse two failing golden questions with their traces.</li>
+  </ol>
+  <div class="table-wrap">
+    <table id="rubric-a3">
+      <caption>How assignment 3 is marked: 100 points</caption>
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Points</th><th scope="col">What earns them</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Directing the agent</th><td>20</td><td>The grilling, the specification and the tickets are on GitHub, the specification carries every acceptance criterion, and the AI log follows the session.</td></tr>
+        <tr><th scope="row">Traces</th><td>20</td><td>One trace per turn with the turn, retriever and model spans nested, a session id, no HTTP spans, and a screenshot that shows it.</td></tr>
+        <tr><th scope="row">Golden run</th><td>20</td><td>All seventeen questions run through the core; results, summary, checks, retrieval hits and cost; tests with the fake client.</td></tr>
+        <tr><th scope="row">Pull request review</th><td>20</td><td>The review gives findings with file and line, applies the drift checklist, cites evidence, and the fixes were made before merging.</td></tr>
+        <tr><th scope="row">Failure analysis</th><td>15</td><td>Two failing golden questions, each placed as a retrieval, prompt, model or check problem, with evidence from its trace.</td></tr>
+        <tr><th scope="row">Hygiene</th><td>5</td><td>The checker has no FAIL, no key anywhere, and the tests run without a network.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="agents">Working with agents in these assignments</h2>
+  <ul>
+    <li><strong>Log it.</strong> <code>AI-LOG.md</code> records what you asked an agent for, what it did, and what you changed or rejected. A log with no rejection in it is a warning sign.</li>
+    <li><strong>Own every line.</strong> If you cannot explain a line in your submission, it does not belong there.</li>
+    <li><strong>Keep the key away from it.</strong> The kit's settings deny Claude Code your <code>.env</code>. Leave them so, and never paste a key into a chat.</li>
+    <li><strong>Mind the meter.</strong> The kit's settings make Claude Code ask before it runs the app or the golden run, both of which call the API.</li>
+  </ul>
+
+  <div class="callout ask">
+    <p class="callout-title">Stuck?</p>
+    <p>Use the <a href="tutor.html">AI tutor</a>, or <code>/tutor</code> in Claude Code inside the kit: it asks before it tells, and it will not write your assignment for you.</p>
+  </div>
+
+  <p class="meta">Quillon Espresso, its machines, help centre, policy and questions are invented for this course.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="lessons/0005-directing-and-reviewing.html"><span>Lesson 5</span>Directing the agent, reviewing its PR</a>
+    <a class="next" href="tutor.html"><span>Practice</span>The AI tutor</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

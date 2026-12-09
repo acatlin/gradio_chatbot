@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Claude chatbot in Gradio</title>
+<meta name="description" content="A short module for graduate students who build with coding agents: get a Claude support chatbot running in Gradio with an API key, with the seams that retrieval, GraphRAG, traces and evaluation will need, by hand and with Claude Code.">
+<link rel="stylesheet" href="assets/css/course.css">
+<script src="assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="index.html#lessons">Lessons</a></li>
+        <li><a href="assignments.html">Assignments</a></li>
+        <li><a href="reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="tutor.html">AI tutor</a></li>
+        <li><a href="reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="reference/glossary.html">Glossary</a></li>
+        <li><a href="resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose wide">
+  <div class="hero">
+    <p class="eyebrow">A short module for graduate students who build with coding agents</p>
+    <h1>A Claude chatbot in Gradio</h1>
+    <p class="lede">A support chatbot is the smallest useful AI product, and the one you will trace and evaluate for the rest of the course. This module gets it running, connected to Claude with an API key, and shaped so that retrieval and evaluation can be added without a rewrite.</p>
+  </div>
+
+  <p>A coding agent can write this chatbot in a few minutes, from what it learned on older code. Three patterns common in that code fail today, and we checked each against the current libraries while building this module: a sampling parameter the SDK removed stops the call, an argument Gradio removed stops the app, and the usual tracing pattern quietly scrambles every trace once replies stream. All three look right on the page.</p>
+
+  <p>So the module teaches the chatbot twice. First you build it by hand and learn what each line is for: what one turn sends, where the key lives, what Gradio hands your function. Then you direct Claude Code to build the parts that matter next, its tests, its seams, its traces and a first evaluation, and you review its pull request with evidence.</p>
+
+  <p><a class="button" href="lessons/0001-anatomy-of-a-turn.html">Start with lesson 1</a> <a class="button secondary" href="assignments.html">See the assignments</a></p>
+
+  <h2 id="plan">How the module runs</h2>
+  <ol class="path wide">
+    <li><strong>Before class · 30 minutes</strong>Read <a href="lessons/0001-anatomy-of-a-turn.html">lesson 1</a>. Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, download the <a href="assignments.html#kit">kit</a>, and make an API key in a workspace with a spend limit.</li>
+    <li><strong>In class · 60 minutes</strong>One chat turn, the key and its cost, and four live demonstrations: a first call, a Gradio chat by hand, an agent making it testable, and a trace in Phoenix.</li>
+    <li><strong>After class</strong><a href="assignments.html">Three assignments</a> on one invented company, each harder than the last: three hours by hand, four half with an agent, five mostly agentic. Read lessons 2 to 5 as you reach them.</li>
+    <li><strong>At any time</strong>The <a href="tutor.html">AI tutor</a> for practice on any concept, and the <a href="reference/cheat-sheet.html">cheat sheet</a> for every pattern.</li>
+  </ol>
+
+  <h2 id="lessons">Five lessons</h2>
+  <p>Each takes twelve to fourteen minutes and leaves you able to do one thing you could not do before. Each ends with a short quiz that also brings back questions from earlier lessons, because recalling is what makes it stay.</p>
+  <ol class="cards wide">
+    <li class="card" data-quiz-id="lesson-1">
+      <h3><a href="lessons/0001-anatomy-of-a-turn.html">1. Anatomy of a chat turn</a></h3>
+      <p>Write the request a chat app sends on its third turn, and read the reply's content blocks, stop reason and tokens.</p>
+      <p class="meta">The Messages API, statelessness <span class="done-badge"></span></p>
+    </li>
+    <li class="card" data-quiz-id="lesson-2">
+      <h3><a href="lessons/0002-keys-and-cost.html">2. Keys, environments and cost</a></h3>
+      <p>Keep a key out of Git and away from your agent, and price a conversation and an evaluation before you run them.</p>
+      <p class="meta">Secrets and the meter <span class="done-badge"></span></p>
+    </li>
+    <li class="card" data-quiz-id="lesson-3">
+      <h3><a href="lessons/0003-gradio-chatinterface.html">3. Gradio's ChatInterface</a></h3>
+      <p>Stream a reply, adapt both shapes of history, and drive the same chat from a script.</p>
+      <p class="meta">The interface <span class="done-badge"></span></p>
+    </li>
+    <li class="card" data-quiz-id="lesson-4">
+      <h3><a href="lessons/0004-seams-for-what-comes-next.html">4. Seams for what comes next</a></h3>
+      <p>Split the bot into an interface and a testable core, with seams for retrieval, records and traces.</p>
+      <p class="meta">Ready for RAG, GraphRAG and evaluation <span class="done-badge"></span></p>
+    </li>
+    <li class="card" data-quiz-id="lesson-5">
+      <h3><a href="lessons/0005-directing-and-reviewing.html">5. Directing the agent, reviewing its PR</a></h3>
+      <p>Take Claude Code from a plan to a pull request with Matt Pocock's skills, and review it with tests, a trace and a golden run.</p>
+      <p class="meta">Agentic work with evidence <span class="done-badge"></span></p>
+    </li>
+  </ol>
+
+  <h2 id="practice">Then do it</h2>
+  <ul class="cards wide">
+    <li class="card">
+      <h3><a href="assignments.html">Three assignments, one company</a></h3>
+      <p>A support bot for an invented espresso-machine maker: by hand, then a testable core with an agent, then traces and a golden run built by an agent and reviewed by you.</p>
+      <p class="meta">3 hours · 4 hours · 5 hours</p>
+    </li>
+    <li class="card">
+      <h3><a href="tutor.html">An AI tutor that asks first</a></h3>
+      <p>One prompt turns an AI assistant into a tutor for any of twelve concepts. It asks you to predict before it explains, and it will not write your code.</p>
+      <p class="meta">Twenty minutes a concept</p>
+    </li>
+    <li class="card">
+      <h3><a href="reference/looking-ahead.html">Looking ahead</a></h3>
+      <p>Retrieval, GraphRAG and evaluation in Phoenix: what each adds, and which seam it plugs into.</p>
+      <p class="meta">Reference</p>
+    </li>
+    <li class="card">
+      <h3><a href="reference/cheat-sheet.html">Cheat sheet</a></h3>
+      <p>Every pattern on one page: the request, stop reasons, errors, cost, the adapter, a trace that survives streaming, the review checklist.</p>
+      <p class="meta">Reference</p>
+    </li>
+    <li class="card">
+      <h3><a href="reference/glossary.html">Glossary</a></h3>
+      <p>Forty-seven terms, each with one meaning and the lesson that teaches it.</p>
+      <p class="meta">Reference</p>
+    </li>
+    <li class="card">
+      <h3><a href="resources.html">Resources</a></h3>
+      <p>The documentation and papers behind the module, each with a time, a reason to open it, and how far to trust it.</p>
+      <p class="meta">Annotated list</p>
+    </li>
+  </ul>
+
+  <div class="callout ds">
+    <p class="callout-title">Why not let the agent build it all?</p>
+    <p>You will, by assignment 3. But a trace or an evaluation is only evidence to someone who knows what should be in it. If you have never built a turn, a stream or a seam yourself, an agent's pull request is a wall of plausible code, and its green checks are all you have to go on. The hand-built version is what makes your review worth something.</p>
+  </div>
+
+  <p class="meta">The companies, people and questions in this module's examples are invented. Versions and prices were checked on 9 December 2026.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a class="next" href="lessons/0001-anatomy-of-a-turn.html"><span>Start</span>Lesson 1: Anatomy of a chat turn</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

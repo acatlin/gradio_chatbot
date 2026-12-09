@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Keys, environments and cost · A Claude chatbot in Gradio</title>
+<meta name="description" content="Where an API key should live when a coding agent shares your folder, why your subscription and the API are billed apart, and how to price a conversation and an evaluation before you run it.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons" aria-current="true">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <ol class="lesson-steps" aria-hidden="true">
+    <li></li><li aria-current="step"></li><li></li><li></li><li></li>
+  </ol>
+  <p class="eyebrow">Lesson 2 of 5 · about 12 minutes</p>
+  <h1>Keys, environments and cost</h1>
+  <p class="lede">An API key is a password that spends money. When a coding agent works in the same folder as your app, where the key lives decides who can spend it, and the arithmetic of a conversation decides how fast.</p>
+
+  <div class="callout win">
+    <p class="callout-title">By the end you can</p>
+    <p>Set up a key so that neither Git nor your coding agent can leak it, and price a conversation, and an <a href="../reference/glossary.html#eval">evaluation</a> of a thousand of them, before you run it.</p>
+  </div>
+
+  <h2 id="two-bills">Two accounts, two bills</h2>
+  <p>A Claude subscription pays for the Claude apps and for Claude Code. The API your chatbot calls is billed apart, through a Claude Console account. <q><a href="https://platform.claude.com/docs/en/about-claude/pricing">The Claude API has no free tier or self-serve trial</a></q>: you buy credits, five dollars at least, unless you have a Max, Ultra or Team plan, which include monthly <a href="https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers">API credits</a>.</p>
+  <p>The two meet in one place, and it catches people out. Claude Code looks for credentials in a fixed order, and an API key in your environment comes before your subscription: <q><a href="https://code.claude.com/docs/en/authentication">If you have an active Claude subscription but also have <code>ANTHROPIC_API_KEY</code> set in your environment, Claude Code uses the API key once you approve it.</a></q> Put your app's key in your shell profile and your coding sessions start drawing on the app's budget. So the key goes in a file that only the app reads.</p>
+
+  <h2 id="where">Where the key lives</h2>
+  <ol>
+    <li><strong>A workspace with a ceiling.</strong> In the Console, create a <a href="https://platform.claude.com/docs/en/manage-claude/workspaces">workspace</a> for this module and give it a spend limit, five dollars say. A key made inside it <q>can only access resources within that workspace</q>, so a leaked key costs at most the limit.</li>
+    <li><strong>A <code>.env</code> file.</strong> One line, <code>ANTHROPIC_API_KEY=</code> and the key, in the project folder. The app calls <code>load_dotenv()</code> at start-up and the SDK finds the variable by itself.</li>
+    <li><strong>Ignored by Git.</strong> <code>.gitignore</code> lists <code>.env</code>, and you check with <code>git status</code> before your first commit. The kit's checker fails if <code>.env</code> is tracked or a key-shaped string appears anywhere else.</li>
+    <li><strong>Denied to the agent.</strong> <code>.claude/settings.json</code> denies <code>Read(./.env)</code>, so Claude Code's file tools cannot open it.</li>
+  </ol>
+  <p>Know the limit of step 4. The <a href="https://code.claude.com/docs/en/permissions">permissions page</a> is plain that deny rules cover Claude's own file tools and the shell commands it can analyse, not <q>a subprocess that reads or writes files indirectly, like a Python or Node script</q>. Your app is such a script, which is the point: it must read the key. The deny rule stops casual reads and accidents. If you need a wall, the same page points to the sandbox.</p>
+  <p>Never paste a key into a chat, a ticket or a pull request. If one leaks, delete it in the Console and make another; that takes a minute.</p>
+  <p>There is a second way to authenticate. Anthropic's <a href="https://platform.claude.com/docs/en/get-started">quickstart</a> recommends signing in with its command-line tool, <code>ant auth login</code>, for local development, and the SDK then needs no key.<span class="snref"></span><span class="sidenote">On Windows the quickstart installs the tool inside WSL, and your code must run there too. If you use this sign-in, note one more thing. When Claude Code warns that its own <code>/login</code> is about to expire, run <code>/login</code> to renew it. Once that login has expired, Claude Code's <a href="https://code.claude.com/docs/en/authentication#after-the-login-expires">authentication page</a> says its requests can use another credential you saved, such as this sign-in, <q>billed to its organization</q>: your coding sessions would be paid from your Console credits.</span> This module uses a key in <code>.env</code> because the app, a continuous-integration job and an evaluation runner can all read the same variable on any machine, and the kit's app checks for it when it starts.</p>
+
+  <h2 id="cost">What a turn costs</h2>
+  <p>The meter is tokens. For <code>claude-haiku-5-5</code>, with prompts of up to 100,000 tokens, the <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing page</a> lists $0.10 per million input tokens and $0.50 per million output tokens. So</p>
+  <p class="template">cost of a turn = input tokens × 0.10 / 1,000,000 + output tokens × 0.50 / 1,000,000</p>
+  <p>Lesson 1 showed that every turn resends the system prompt and the history. Suppose the Saltmere bot's system prompt, with its timetable and help pages, is 5,000 tokens, and each finished turn adds 120 to the history. Turn one sends about 5,030 tokens, turn six about 5,630, and a six-turn conversation about 32,000 in all. The system prompt is 30,000 of them.</p>
+  <p>That is the case for the next module's subject. If the bot sent only the three help pages that matter, instead of all of them, the system prompt and the bill would shrink together. Assignment 2 measures exactly that, from your own records.</p>
+  <p>Two more levers. <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a> set to <code>low</code> is, in the docs' words, <q>the cheapest and fastest level</q>. Prompt caching, if you turn it on, charges a tenth of the input price to reread a prefix it stored a few minutes before, such as a long system prompt. And one cliff to know about: Haiku 5.5 charges five times as much, input and output, for any request whose prompt is over 100,000 tokens.</p>
+
+  <h2 id="errors">When the API says no</h2>
+  <div class="table-wrap">
+    <table>
+      <caption>Failures a support bot meets, and who handles them</caption>
+      <thead><tr><th scope="col">What you see</th><th scope="col">Cause</th><th scope="col">Handle it</th></tr></thead>
+      <tbody>
+        <tr><td>A <code>TypeError</code> about authentication on the first request</td><td>No key found</td><td>Check at start-up and stop with a clear message</td></tr>
+        <tr><td><code>401 authentication_error</code></td><td>A wrong or deleted key</td><td>Same: a message for you, not for the customer</td></tr>
+        <tr><td><code>429 rate_limit_error</code>, <code>529 overloaded_error</code>, <code>500 api_error</code></td><td>Busy, or a fault at Anthropic</td><td>The SDK retries twice by default; then show a polite <q>try again</q></td></tr>
+        <tr><td><code>APIConnectionError</code></td><td>No network</td><td>The same polite message, and log it</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The codes are from the <a href="https://platform.claude.com/docs/en/api/errors">errors page</a>. The retry count is the Python SDK's default. Whatever the failure, a customer should see a sentence, never a traceback.</p>
+
+  <div class="callout ds">
+    <p class="callout-title">In your language</p>
+    <p>With a system prompt of <var>S</var> tokens and <var>t</var> tokens added per turn, turn <var>k</var> sends about <var>S</var> + <var>t</var>(<var>k</var> − 1) tokens, so a conversation of <var>n</var> turns sends <var>nS</var> + <var>t</var><var>n</var>(<var>n</var> − 1)/2. Linear in the system prompt, quadratic in the length. Long chats are dear because of the second term; short chats with a big system prompt, because of the first.</p>
+  </div>
+
+  <div class="reveal" id="l2-price" data-min-chars="80">
+    <p class="reveal-title">Your turn: price an evaluation</p>
+    <p>The Saltmere bot (invented) has a 5,000-token system prompt. A customer's question averages 30 tokens and a reply 90. Before you read on, work out the cost, on Haiku 5.5, of (a) one golden run of 17 single-question conversations and (b) a test of 1,000 conversations of six turns each.</p>
+    <label for="l2-answer">Your working</label>
+    <textarea id="l2-answer" rows="6"></textarea>
+    <p class="reveal-hint">The button unlocks once you have written your working. A rough answer is fine.</p>
+    <button type="button" class="button" data-reveal hidden>Compare with a worked answer</button>
+    <div class="reveal-answer">
+      <p><strong>(a)</strong> One question sends 5,030 tokens in and gets 90 out: 5,030 × 0.10 / 10<sup>6</sup> + 90 × 0.50 / 10<sup>6</sup> ≈ $0.00055. Seventeen of them: about one cent.</p>
+      <p><strong>(b)</strong> Each finished turn adds 120 tokens of history. Input over six turns: 6 × 5,030 + 120 × (0 + 1 + 2 + 3 + 4 + 5) = 31,980 tokens, about $0.0032. Output: 540 tokens, about $0.0003. About $0.0035 a conversation, so about $3.50 for a thousand.</p>
+      <p>Check yours: did you charge the system prompt on every turn? That is the usual slip, and it is most of the bill. Real runs differ, so record real <code>usage</code> numbers and recompute; that is a step in assignment 1.</p>
+    </div>
+  </div>
+
+  <div class="callout source">
+    <p class="callout-title">Read this next · 8 minutes</p>
+    <p>The <a href="https://platform.claude.com/docs/en/about-claude/pricing">pricing page</a> (the model table and the long-context section), then <a href="https://code.claude.com/docs/en/authentication">Claude Code's authentication page</a> for the order in which it chooses credentials. Prices change: date any figure you write down.</p>
+  </div>
+
+  <div class="callout ask">
+    <p class="callout-title">Ask the tutor</p>
+    <p>Want to check your arithmetic, or your set-up? Ask the <a href="../tutor.html">AI tutor</a>, or type <code>/tutor keys</code> or <code>/tutor tokens-and-cost</code> in Claude Code inside the kit. Never paste a key, even to a tutor. The terms are in the <a href="../reference/glossary.html">glossary</a>.</p>
+  </div>
+
+  <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+    <h2 class="quiz-title" id="quiz-title">Check yourself</h2>
+    <p class="quiz-intro">Six questions; the last two come back from lesson 1.</p>
+    <script type="application/json">
+{
+  "id": "lesson-2",
+  "questions": [
+    {
+      "id": "l2-q1",
+      "prompt": "You put your app's ANTHROPIC_API_KEY in your shell profile, then start Claude Code, which you pay for with a subscription. What can happen?",
+      "options": ["Nothing changes at all", "It uses the key", "Claude Code will crash", "The key gets deleted"],
+      "answer": 1,
+      "why": "Claude Code's docs: with a subscription and ANTHROPIC_API_KEY set, it uses the API key once you approve it, so your coding starts spending the app's budget."
+    },
+    {
+      "id": "l2-q2",
+      "prompt": "Which file must list .env so that the key never reaches GitHub?",
+      "options": [".gitignore", "README.md", "pyproject.toml", ".env.example"],
+      "answer": 0,
+      "why": "Git skips files that .gitignore lists. Check with git status before the first commit; the kit's checker also fails if .env is tracked."
+    },
+    {
+      "id": "l2-q3",
+      "prompt": "Claude Code's settings deny Read(./.env). Which of these can still read the key?",
+      "options": ["Claude's Read tool opening .env", "A cat .env shell command", "A Python script reading .env", "A head .env shell command"],
+      "answer": 2,
+      "why": "Deny rules cover Claude's file tools and shell commands it can analyse, not a script's own file access. Your app is such a script; for a hard wall, use the sandbox."
+    },
+    {
+      "id": "l2-q4",
+      "prompt": "At $0.10 per million input tokens, about what do 5,000 input tokens cost?",
+      "options": ["$0.0005", "$0.005", "$0.05", "$0.50"],
+      "answer": 0,
+      "why": "5,000 × 0.10 / 1,000,000 = 0.0005 dollars. Small for one turn, but a big system prompt is charged again on every turn of every conversation."
+    },
+    {
+      "id": "l2-q5",
+      "prompt": "From lesson 1. Which part of a request carries the rules that must hold on every turn?",
+      "options": ["The system prompt", "The first message", "The max_tokens setting", "The model id"],
+      "answer": 0,
+      "why": "The system prompt applies to the whole conversation and is sent with every request."
+    },
+    {
+      "id": "l2-q6",
+      "prompt": "From lesson 1. Your code reads response.content[0].text. When does it break?",
+      "options": ["When replies exceed 100 words", "When block one isn't text", "When the history grows long", "When the key is rotated"],
+      "answer": 1,
+      "why": "Content is a list of blocks, and the first is not always text. Join the text of every block whose type is text."
+    }
+  ]
+}
+    </script>
+    <p class="quiz-fallback">The quiz needs JavaScript. Without it, cover the page and answer from memory: where does the key live, what does a deny rule not stop, and why is a long conversation dear?</p>
+  </section>
+
+  <p class="meta">Sources were read on 9 December 2026; prices are as listed that day. Saltmere Ferries and its figures are invented.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="0001-anatomy-of-a-turn.html"><span>Lesson 1</span>Anatomy of a chat turn</a>
+    <a class="next" href="0003-gradio-chatinterface.html"><span>Lesson 3</span>Gradio's ChatInterface</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

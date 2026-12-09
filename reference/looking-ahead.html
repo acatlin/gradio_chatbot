@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Looking ahead: RAG, GraphRAG and evaluation · A Claude chatbot in Gradio</title>
+<meta name="description" content="What the modules after this one add to the support bot, retrieval-augmented generation, GraphRAG and evaluation in Arize Phoenix, and which seam each one plugs into.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html" aria-current="page">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <p class="eyebrow">Reference · about 8 minutes</p>
+  <h1>Looking ahead: RAG, GraphRAG and evaluation</h1>
+  <p class="lede">This module builds the bot and its seams. The next ones make it answer from the right documents, then from a graph of what those documents say, and then prove how well it does. Each plugs into a seam you have already built, so none of them starts with a rewrite.</p>
+
+  <div class="table-wrap">
+    <table>
+      <caption>Where each later topic plugs in</caption>
+      <thead><tr><th scope="col">Seam</th><th scope="col">In this module</th><th scope="col">Later</th></tr></thead>
+      <tbody>
+        <tr><td><code>retrieve(question)</code></td><td>Keyword search, top three passages</td><td>Search by embeddings (RAG), then over a knowledge graph (GraphRAG)</td></tr>
+        <tr><td>Turn records</td><td>One JSON line per turn</td><td>Rows of evaluation datasets; before-and-after comparisons</td></tr>
+        <tr><td>Traces</td><td>Turn, retrieval and model spans in Phoenix, grouped by session</td><td>Evaluations run on the traces themselves</td></tr>
+        <tr><td>Golden questions</td><td>Seventeen, checked by string matching</td><td>Larger sets, scored by a second model against a rubric</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="rag">Retrieval-augmented generation</h2>
+  <p>The paper that named it, <a href="https://arxiv.org/abs/2005.11401">Lewis and others, 2020</a>, describes models <q>where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever</q>. Swap Wikipedia for a help centre and the pre-trained model for Claude, and you have the next module.</p>
+  <p>In the kit, only what is behind <code>retrieve()</code> changes. The help articles are split into chunks, each chunk is turned into a vector, and a question is answered with the chunks whose vectors are closest to its own. <code>Passage</code> keeps its shape; the score now means similarity. The <code>RETRIEVER</code> span in Phoenix already shows which documents came back and with what score.</p>
+  <p>Three things to measure, all of them possible with what you build here:</p>
+  <ul>
+    <li><strong>Retrieval hits.</strong> Each golden question lists the articles it needs in <code>sources</code>. That is a retrieval label: did they come back?</li>
+    <li><strong>Input tokens.</strong> Three passages against the whole help centre. Your assignment 1 token table and your assignment 2 turn records are the baseline.</li>
+    <li><strong>Answers.</strong> The golden run, before and after.</li>
+  </ul>
+
+  <h2 id="graphrag">GraphRAG</h2>
+  <p>Some questions need two facts that sit in different documents. The GraphRAG paper, <a href="https://arxiv.org/abs/2404.16130">Edge and others, 2024</a>, builds the index differently: <q>first, to derive an entity knowledge graph from the source documents, then to pregenerate community summaries for all groups of closely related entities</q>.</p>
+  <p>The kit's invented company was written with this in mind. Its help centre is full of entities, such as machine models, parts, error codes, firmware versions, regions and policies, and relations between them, such as <em>shows</em>, <em>is fixed by</em>, <em>is replaced every</em> and <em>is covered for</em>. Golden question g04 gives a Duo's serial number and the error E07. Answering it means connecting the serial to a range of affected machines and that range to a firmware fix. A keyword search may find one of those facts; a graph can follow the chain from one to the next.</p>
+  <p>The seam is the same. A graph retriever still returns passages, perhaps with the path it followed, and the trace still shows what came back.</p>
+
+  <h2 id="evals">Evaluation in Phoenix</h2>
+  <p>This module's golden run checks answers with string matching: must mention this, must never say that. That catches a lot, and misses a lot. Golden question g06 asks whether a customer can keep resetting a machine that shows a fault. The kit's own note on it says: <q>A string check cannot see that; a judge can.</q></p>
+  <p>Phoenix runs such judges. In its words: <q><a href="https://arize.com/docs/phoenix/evaluation/llm-evals">You can run evaluations on traces from production, on experiment results, or on any dataset.</a></q> One kind is <q>LLM-as-a-judge evaluators, where a second model scores the output against a rubric.</q> Because your traces carry the question, the passages, the prompt and the reply, a judge can score relevance, faithfulness to the passages, and whether the policy held, turn by turn.</p>
+  <p>The habit to bring is the one from assignment 3: place a failure before you fix it. A judge's score tells you that an answer is weak; the trace tells you why.</p>
+
+  <h2 id="bring">What to bring to the next module</h2>
+  <ul class="checklist">
+    <li>Your kit, with the core, the three seams and the tests passing</li>
+    <li>Assignment 1's token table and assignment 2's turn records, for the token baseline</li>
+    <li>Your golden run from assignment 3: its summary, cost and two analysed failures</li>
+    <li>A Phoenix project with your traces, and the commands to start it again</li>
+  </ul>
+
+  <p class="meta">Sources were read on 9 December 2026. Quillon Espresso, its machines and its questions are invented for this course.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="cheat-sheet.html"><span>Reference</span>Cheat sheet</a>
+    <a class="next" href="../resources.html"><span>Then</span>Resources</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

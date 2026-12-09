@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Gradio's ChatInterface · A Claude chatbot in Gradio</title>
+<meta name="description" content="How Gradio 6's ChatInterface calls your function, the two shapes of chat history it hands you, streaming by yielding, the Stop button, and calling the same chat from a script as an evaluation will.">
+<link rel="stylesheet" href="../assets/css/course.css">
+<script src="../assets/js/course.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="../index.html">A Claude chatbot <span>in Gradio</span></a>
+    <nav aria-label="Site">
+      <ul class="site-nav">
+        <li><a href="../index.html#lessons" aria-current="true">Lessons</a></li>
+        <li><a href="../assignments.html">Assignments</a></li>
+        <li><a href="../reference/looking-ahead.html">Looking ahead</a></li>
+        <li><a href="../tutor.html">AI tutor</a></li>
+        <li><a href="../reference/cheat-sheet.html">Cheat sheet</a></li>
+        <li><a href="../reference/glossary.html">Glossary</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="prose">
+  <ol class="lesson-steps" aria-hidden="true">
+    <li></li><li></li><li aria-current="step"></li><li></li><li></li>
+  </ol>
+  <p class="eyebrow">Lesson 3 of 5 · about 13 minutes</p>
+  <h1>Gradio's ChatInterface</h1>
+  <p class="lede">Gradio turns one Python function into a chat page, a queue, an API and a Stop button. The function is the contract, and what it is handed depends on who is calling.</p>
+
+  <div class="callout win">
+    <p class="callout-title">By the end you can</p>
+    <p>Write a streaming chat function for Gradio 6, turn either shape of <a href="../reference/glossary.html#history-adapter">history</a> into API messages, and drive the same chat from a script, as an evaluation will.</p>
+  </div>
+
+  <h2 id="one-function">One function</h2>
+  <p>Gradio's guide states the contract: <q><a href="https://www.gradio.app/guides/creating-a-chatbot-fast">your chat function should accept two arguments: <code>message</code> and <code>history</code></a></q>. Gradio calls it once for each message a user sends. Everything else is configuration.</p>
+<pre><code>import gradio as gr
+
+def respond(message, history):
+    ...  # build the request, call Claude, return or yield the reply
+
+gr.ChatInterface(respond, title="Saltmere Ferries", api_name="chat").launch()</code></pre>
+  <p><code>launch()</code> serves a page at <code>http://127.0.0.1:7860</code>. It also serves an API, and by default the endpoint takes the function's name. <code>api_name="chat"</code> fixes it, so that scripts keep working when someone renames the function.</p>
+
+  <h2 id="history">Two shapes of history</h2>
+  <p>The guide describes <code>history</code> as <q>a list of openai-style dictionaries with <code>role</code> and <code>content</code> keys</q>. That is true, and it hides a detail that breaks naive code. In Gradio 6.33, history from the browser arrives like this, one dictionary per turn:</p>
+<pre><code>{"role": "user", "metadata": None, "content": [{"text": "Hi", "type": "text"}], "options": None}</code></pre>
+  <p>The content is a list of blocks, and there are keys the API does not accept. Call the same chat from a script with <code>gradio_client</code> and the content is a plain string. We captured both in this module's demos; the guide shows the block form only in an example. The Messages API wants each turn as a role and its content, and nothing else.</p>
+  <p>So write one small function between Gradio and the API, an adapter, and test it on both shapes:</p>
+<pre><code>def text_of(content):
+    if isinstance(content, str):
+        return content
+    return "\n".join(b.get("text", "") for b in content if b.get("type") == "text")
+
+def to_anthropic_messages(history):
+    messages = []
+    for turn in history:
+        role, text = turn["role"], text_of(turn["content"]).strip()
+        if role not in ("user", "assistant") or not text:
+            continue                                  # skip empty and file-only turns
+        if messages and messages[-1]["role"] == role:
+            messages[-1]["content"] += "\n\n" + text  # join two turns in a row
+        else:
+            messages.append({"role": role, "content": text})
+    while messages and messages[0]["role"] != "user":
+        messages.pop(0)                               # begin with the customer
+    return messages</code></pre>
+  <p>Assignment 1's tests feed it a captured browser history, a client history, an empty turn, a file block and two user turns in a row. An agent that <q>simplifies</q> the adapter will meet those tests first.</p>
+
+  <h2 id="streaming">Streaming is yielding</h2>
+  <p>Make the function a generator, and Gradio shows each value as it arrives: <q>you can use <code>yield</code> to generate a sequence of partial responses, each replacing the previous ones</q>. Each value <em>replaces</em> the last, so yield the whole reply so far, never just the new piece.</p>
+<pre><code>def respond(message, history):
+    messages = to_anthropic_messages([*history, {"role": "user", "content": message}])
+    reply = ""
+    with client.messages.stream(model=MODEL, max_tokens=1024, system=SYSTEM_PROMPT,
+                                messages=messages, output_config={"effort": "low"}) as stream:
+        for text in stream.text_stream:
+            reply += text
+            yield reply
+        final = stream.get_final_message()   # stop_reason and usage live here
+    if final.stop_reason == "max_tokens":
+        yield reply + "\n\n(This answer was cut short.)"</code></pre>
+  <p>The <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">streaming docs</a> describe the same two helpers: <code>text_stream</code> for the pieces and <code>get_final_message()</code> for the whole message, with its stop reason and usage.</p>
+  <p>The Stop button needs no code of yours. Gradio closes the generator, Python raises <code>GeneratorExit</code> at the <code>yield</code>, and the <code>with</code> block closes the connection to the API. Lesson 4 adds one thing: a record that the turn was stopped.</p>
+
+  <h2 id="script">The same chat from a script</h2>
+  <p>The <a href="https://www.gradio.app/guides/getting-started-with-the-python-client">Python client</a> talks to the API that <code>launch()</code> serves:</p>
+<pre><code>from gradio_client import Client
+
+client = Client("http://127.0.0.1:7860/")       # one Client is one session
+client.predict(message="Is the 07:40 running?", api_name="/chat")
+client.predict(message="Can I bring my bike on it?", api_name="/chat")</code></pre>
+  <p>History builds up within a <code>Client</code>, so the second call is a real second turn. The kit's smoke script uses this to check memory end to end: three turns, and the third asks the bot to repeat a detail from the first. For seventeen golden questions, assignment 3 skips the page and calls the core directly, which is faster and needs no server.</p>
+
+  <h2 id="who">Who is asking</h2>
+  <p>Add a parameter annotated <code>request: gr.Request</code> and Gradio fills it in. Its <code>session_hash</code> is, in <a href="https://www.gradio.app/docs/gradio/request">Gradio's words</a>, <q>unique for each page load</q>. That makes it a ready conversation id: every record and trace of one visit can carry it, and lesson 4 uses it to group a conversation's traces.</p>
+
+  <h2 id="drift">What Gradio 6 removed</h2>
+  <p>Gradio 5 let you choose a history format with <code>type="messages"</code> or <code>type="tuples"</code>. Gradio 6 has no such argument. An agent working from older code will add it, and the app will not start: <code>TypeError: ChatInterface.__init__() got an unexpected keyword argument 'type'</code>. The kit's checker looks for it, and so should you, in every pull request.</p>
+
+  <div class="callout ds">
+    <p class="callout-title">In your language</p>
+    <p>The adapter is input validation at a boundary: two sources, one schema, and fixtures captured from the real sources rather than imagined. It is the same move as normalising two data feeds before a join. If you test it on the shape you expect, it passes; test it on the shapes that actually arrive.</p>
+  </div>
+
+  <div class="reveal" id="l3-adapt" data-min-chars="80">
+    <p class="reveal-title">Your turn: adapt this history</p>
+    <p>A browser session with the invented Saltmere bot hands your function this history, shortened. Before you read on, write the messages list the adapter should return.</p>
+<pre><code>[{"role": "assistant", "content": [{"type": "text", "text": "Welcome aboard!"}]},
+ {"role": "user", "content": [{"type": "text", "text": "Hi"}]},
+ {"role": "user", "content": [{"type": "file", "file": {"path": "ticket.png"}}]},
+ {"role": "user", "content": [{"type": "text", "text": "My ticket says Varra."}]},
+ {"role": "assistant", "content": [{"type": "text", "text": ""}]}]</code></pre>
+    <label for="l3-answer">Your messages list</label>
+    <textarea id="l3-answer" rows="5"></textarea>
+    <p class="reveal-hint">The button unlocks once you have written your answer.</p>
+    <button type="button" class="button" data-reveal hidden>Compare with a worked answer</button>
+    <div class="reveal-answer">
+<pre><code>[{"role": "user", "content": "Hi\n\nMy ticket says Varra."}]</code></pre>
+      <p>The greeting goes, because the list must begin with the customer. The file-only turn has no text, so it goes. The two user turns join. The empty assistant turn goes. Then your function appends the new message, and if that is a user turn too, joins it the same way.</p>
+      <p>Check yours: did you drop the greeting and the empty turn? A file block that the API would reject, sent as text, is a bug the tests in assignment 1 catch.</p>
+    </div>
+  </div>
+
+  <div class="callout source">
+    <p class="callout-title">Read this next · 12 minutes</p>
+    <p>Gradio's <a href="https://www.gradio.app/guides/creating-a-chatbot-fast">How to create a chatbot fast</a>, the sections on the chat function and on streaming, then <a href="https://www.gradio.app/guides/getting-started-with-the-python-client">Getting started with the Python client</a>. Gradio moves quickly; check that the guide's version matches yours.</p>
+  </div>
+
+  <div class="callout ask">
+    <p class="callout-title">Ask the tutor</p>
+    <p>Puzzled by the two shapes, or by why you yield the whole reply? Ask the <a href="../tutor.html">AI tutor</a>, or type <code>/tutor gradio-history</code> in Claude Code inside the kit. The terms are in the <a href="../reference/glossary.html">glossary</a>.</p>
+  </div>
+
+  <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+    <h2 class="quiz-title" id="quiz-title">Check yourself</h2>
+    <p class="quiz-intro">Six questions; the last two come back from earlier lessons.</p>
+    <script type="application/json">
+{
+  "id": "lesson-3",
+  "questions": [
+    {
+      "id": "l3-q1",
+      "prompt": "Your streaming function yields only each new piece of text, not the reply so far. What does the user see?",
+      "options": ["The full reply, word by word", "Each new piece replacing the last", "Nothing at all until it ends", "An error from the Gradio queue"],
+      "answer": 1,
+      "why": "Gradio's guide: each yielded value replaces the previous one. Yield the accumulated reply, or the answer flickers one fragment at a time."
+    },
+    {
+      "id": "l3-q2",
+      "prompt": "History reaches your function from the browser and from gradio_client. How does each content differ?",
+      "options": ["Both send lists of blocks", "Both send plain text strings", "Browser sends blocks, client strings", "Browser sends strings, client blocks"],
+      "answer": 2,
+      "why": "In Gradio 6.33 the browser sends each content as a list of blocks, with extra keys; gradio_client sends a plain string. The adapter handles both."
+    },
+    {
+      "id": "l3-q3",
+      "prompt": "An agent writes gr.ChatInterface(respond, type=\"messages\") for Gradio 6. What happens?",
+      "options": ["History arrives as plain strings", "The app fails with TypeError", "Gradio quietly ignores the argument", "History arrives as tuples instead"],
+      "answer": 1,
+      "why": "Gradio 6's ChatInterface has no type argument, so the constructor raises TypeError and the app does not start. It is a habit from Gradio 5."
+    },
+    {
+      "id": "l3-q4",
+      "prompt": "Why does the kit pass api_name=\"chat\" to ChatInterface?",
+      "options": ["It makes replies stream faster", "It names the API endpoint", "It sets the page title", "It secures the Gradio server"],
+      "answer": 1,
+      "why": "By default the endpoint takes the function's name. Naming it keeps scripts and evaluations working when the function is renamed."
+    },
+    {
+      "id": "l3-q5",
+      "prompt": "From lesson 2. Where should the app's API key live?",
+      "options": ["In your shell profile", "In a .env file", "In the source code", "In the README file"],
+      "answer": 1,
+      "why": "In .env, which Git ignores and Claude Code is denied. In your shell profile, Claude Code would use it in place of your subscription."
+    },
+    {
+      "id": "l3-q6",
+      "prompt": "From lesson 1. A streamed reply finishes. Where do you find its stop reason?",
+      "options": ["In the last text piece", "In the final message object", "In the Gradio history list", "In the HTTP status code"],
+      "answer": 1,
+      "why": "stream.get_final_message() returns the whole message, with stop_reason and usage. The text pieces carry only text."
+    }
+  ]
+}
+    </script>
+    <p class="quiz-fallback">The quiz needs JavaScript. Without it, cover the page and answer from memory: what are the two shapes of history, what do you yield, and what did Gradio 6 remove?</p>
+  </section>
+
+  <p class="meta">Sources were read on 9 December 2026, and the behaviour was checked against Gradio 6.33. Saltmere Ferries and its passengers are invented.</p>
+
+  <nav class="pager" aria-label="Related pages">
+    <a href="0002-keys-and-cost.html"><span>Lesson 2</span>Keys, environments and cost</a>
+    <a class="next" href="0004-seams-for-what-comes-next.html"><span>Lesson 4</span>Seams for what comes next</a>
+  </nav>
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p>A Claude chatbot in Gradio: a short module for graduate students who build with coding agents. The companies and people in its examples are invented.</p>
+    <p>Sources are linked where they are used, and the annotated list is on the <a href="../resources.html">Resources</a> page.</p>
+  </div>
+</footer>
+</body>
+</html>

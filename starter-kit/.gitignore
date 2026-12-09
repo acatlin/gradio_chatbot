@@ -1,0 +1,12 @@
+# Your API key lives here. Never commit it.
+.env
+
+# Python and tools
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.gradio/
+
+# What the app and the golden runner write as they run
+runs/
